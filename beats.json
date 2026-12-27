@@ -1,0 +1,42 @@
+[
+  {
+    "id": 1,
+    "title": "Insomniac",
+    "genre": "Emo Rap",
+    "bpm": 156,
+    "key": "Bm",
+    "detune": "",
+    "hashtags": ["emo rap", "sad", "guitar"],
+    "isNew": true,
+    "isPopular": true,
+    "cover": "covers/insomniac.jpg",
+    "audio": "audio/insomniac.mp3",
+    "prices": {
+      "MP3": 1500,
+      "WAV": 3000,
+      "TRACKOUT": 6000,
+      "EXCLUSIVE": 15000
+    },
+    "fullDesc": "Инструментал Insomniac в жанре Emo Rap (156 BPM, Bm). Доступен для бесплатного скачивания демо-версии или покупки коммерческой лицензии."
+  },
+  {
+    "id": 2,
+    "title": "project_77",
+    "genre": "Emo Rap",
+    "bpm": 106,
+    "key": "F#m",
+    "detune": "",
+    "hashtags": ["emo rap", "atmospheric", "melodic"],
+    "isNew": true,
+    "isPopular": true,
+    "cover": "covers/project_77.jpg",
+    "audio": "audio/project_77.mp3",
+    "prices": {
+      "MP3": 1500,
+      "WAV": 3000,
+      "TRACKOUT": 6000,
+      "EXCLUSIVE": 20000
+    },
+    "fullDesc": "Инструментал project_77 в жанре Emo Rap (106 BPM, F#m). Доступен для бесплатного скачивания демо-версии или покупки коммерческой лицензии."
+  }
+]
