@@ -18,6 +18,7 @@ function detectInitialLanguage() {
   const cisLangs = ["ru", "be", "kk", "uk"];
   return cisLangs.some((code) => sysLang.startsWith(code)) ? "ru" : "en";
 }
+
 const STATE = {
   lang: detectInitialLanguage(),
   texts: {},
@@ -25,10 +26,12 @@ const STATE = {
   banners: [],
   promocodes: {},
   favorites: JSON.parse(localStorage.getItem("schuur_favs") || "[]"),
+  favSearchQuery: "",
+  favSortBy: localStorage.getItem("schuur_fav_sort") || "recent",
+  favLayout: localStorage.getItem("schuur_fav_layout") || "list",
   cart: JSON.parse(localStorage.getItem("schuur_cart") || "[]"),
   promoUsageCounts: JSON.parse(localStorage.getItem("schuur_promo_uses") || "{}"),
   appliedPromo: null,
-  showOnlyFavs: false,
   searchQuery: "",
   sortBy: "newest",
   selectedGenre: "",
@@ -49,7 +52,6 @@ const STATE = {
   carouselTimer: null,
   toastTimer: null
 };
-
 function escapeHtml(str) {
   if (str === null || str === undefined) return "";
   return String(str)
@@ -68,8 +70,9 @@ function showToast(text) {
   if (STATE.toastTimer) clearTimeout(STATE.toastTimer);
   STATE.toastTimer = setTimeout(() => {
     toast.classList.remove("show");
-  }, 2400);
+  }, 2600);
 }
+
 function handleCoverError(imgEl) {
   if (!imgEl || imgEl.dataset.fallbackTried === "done") return;
   const src = imgEl.getAttribute("src") || "";
@@ -139,6 +142,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     populateFilterDropdowns();
     applyLanguage(STATE.lang);
     updateHeaderBadges();
+    renderFavoritesDrawer();
     initAudioPlayer();
 
     const params = new URLSearchParams(window.location.search);
@@ -163,7 +167,6 @@ function preloadBannerImages() {
     });
   });
 }
-
 function initVoiceSearch() {
   const voiceBtn = document.getElementById("voiceSearchBtn");
   const searchInput = document.getElementById("searchInput");
@@ -176,49 +179,105 @@ function initVoiceSearch() {
     return;
   }
 
-  const recognition = new SpeechRecognition();
-  recognition.interimResults = false;
-  recognition.maxAlternatives = 1;
+  let activeRecognition = null;
+  let gotResult = false;
 
   voiceBtn.addEventListener("click", () => {
     const t = getLangData();
-    if (voiceBtn.classList.contains("recording")) {
-      recognition.stop();
+
+    if (activeRecognition) {
+      try {
+        activeRecognition.stop();
+      } catch (e) {}
+      activeRecognition = null;
+      voiceBtn.classList.remove("recording");
       return;
     }
 
+    if (!window.isSecureContext) {
+      showToast(
+        STATE.lang === "en"
+          ? "Voice search requires HTTPS or localhost"
+          : "Для голосового поиска откройте сайт через HTTPS или localhost"
+      );
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
     recognition.lang = STATE.lang === "en" ? "en-US" : "ru-RU";
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    gotResult = false;
+
+    recognition.onstart = () => {
+      activeRecognition = recognition;
+      voiceBtn.classList.add("recording");
+      showToast(t.voiceListeningToast || "Говорите...");
+    };
+
+    recognition.onresult = (event) => {
+      let finalTranscript = "";
+      let interimTranscript = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const chunk = event.results[i][0]?.transcript || "";
+        if (event.results[i].isFinal) {
+          finalTranscript += chunk;
+        } else {
+          interimTranscript += chunk;
+        }
+      }
+
+      const text = (finalTranscript || interimTranscript).trim();
+      if (!text) return;
+
+      gotResult = true;
+      searchInput.value = text;
+      STATE.searchQuery = text;
+      STATE.currentPage = 1;
+      if (clearBtn) clearBtn.style.display = "flex";
+      renderAllSections();
+
+      if (finalTranscript) {
+        document.getElementById("allBeatsSection")?.scrollIntoView({ behavior: "smooth" });
+      }
+    };
+
+    recognition.onerror = (event) => {
+      activeRecognition = null;
+      voiceBtn.classList.remove("recording");
+      let msg = t.voiceErrorToast || "Не удалось распознать голос";
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        msg =
+          STATE.lang === "en"
+            ? "Microphone access denied in browser settings"
+            : "Доступ к микрофону запрещён в настройках браузера";
+      } else if (event.error === "no-speech") {
+        msg = STATE.lang === "en" ? "No speech detected. Try again" : "Речь не обнаружена. Попробуйте ещё раз";
+      } else if (event.error === "network") {
+        msg =
+          STATE.lang === "en"
+            ? "Speech service network error"
+            : "Ошибка сети распознавания речи (проверьте интернет или VPN)";
+      }
+      showToast(msg);
+    };
+
+    recognition.onend = () => {
+      activeRecognition = null;
+      voiceBtn.classList.remove("recording");
+      if (!gotResult && searchInput.value.trim()) {
+        document.getElementById("allBeatsSection")?.scrollIntoView({ behavior: "smooth" });
+      }
+    };
+
     try {
       recognition.start();
     } catch (err) {
-      console.warn(err);
+      activeRecognition = null;
+      voiceBtn.classList.remove("recording");
+      showToast(t.voiceErrorToast || "Не удалось запустить микрофон");
     }
-    showToast(t.voiceListeningToast || "Говорите...");
-  });
-
-  recognition.addEventListener("start", () => {
-    voiceBtn.classList.add("recording");
-  });
-
-  recognition.addEventListener("end", () => {
-    voiceBtn.classList.remove("recording");
-  });
-
-  recognition.addEventListener("error", () => {
-    voiceBtn.classList.remove("recording");
-    const t = getLangData();
-    showToast(t.voiceErrorToast || "Не удалось распознать голос");
-  });
-
-  recognition.addEventListener("result", (event) => {
-    const transcript = event.results?.[0]?.[0]?.transcript?.trim() || "";
-    if (!transcript) return;
-    searchInput.value = transcript;
-    STATE.searchQuery = transcript;
-    STATE.currentPage = 1;
-    if (clearBtn) clearBtn.style.display = "flex";
-    renderAllSections();
-    document.getElementById("allBeatsSection")?.scrollIntoView({ behavior: "smooth" });
   });
 }
 function getLangData() {
@@ -298,6 +357,7 @@ function applyLanguage(langCode) {
   renderCarousel();
   renderAllSections();
   renderFaqSection();
+  renderFavoritesDrawer();
   renderCart();
 
   const drawer = document.getElementById("beatDrawer");
@@ -533,6 +593,7 @@ function initCarouselTransitions() {
     }
   });
 }
+
 function renderAllSections() {
   renderNewBeats();
   renderPopularBeats();
@@ -555,7 +616,7 @@ function renderNewBeats() {
   const grid = document.getElementById("newBeatsGrid");
   if (!section || !grid) return;
 
-  if (STATE.showOnlyFavs || STATE.searchQuery || STATE.selectedGenre || STATE.selectedKey || STATE.selectedBpm) {
+  if (STATE.searchQuery || STATE.selectedGenre || STATE.selectedKey || STATE.selectedBpm) {
     section.style.display = "none";
     return;
   }
@@ -636,6 +697,7 @@ function createNewBeatCardHtml(beat) {
     </article>
   `;
 }
+
 function renderPopularBeats() {
   const section = document.getElementById("popularSection");
   const scroller = document.getElementById("popularScroller");
@@ -643,7 +705,7 @@ function renderPopularBeats() {
 
   const t = getLangData();
 
-  if (STATE.showOnlyFavs || STATE.searchQuery || STATE.selectedGenre || STATE.selectedKey || STATE.selectedBpm) {
+  if (STATE.searchQuery || STATE.selectedGenre || STATE.selectedKey || STATE.selectedBpm) {
     section.style.display = "none";
     return;
   }
@@ -761,6 +823,7 @@ function updatePopularArrowsVisibility() {
   prevBtn.style.display = scroller.scrollLeft > 10 ? "flex" : "none";
   nextBtn.style.display = scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 10 ? "flex" : "none";
 }
+
 function renderFilteredAllBeats() {
   const grid = document.getElementById("allBeatsGrid");
   const heading = document.getElementById("allBeatsHeading");
@@ -769,13 +832,9 @@ function renderFilteredAllBeats() {
   if (!grid || !heading) return;
 
   const t = getLangData();
-
-  heading.textContent = STATE.showOnlyFavs
-    ? t.sectionFavorites || "Избранные биты"
-    : t.allBeatsTitle || "Все биты";
+  heading.textContent = t.allBeatsTitle || "Все биты";
 
   const filtered = STATE.beats.filter((beat) => {
-    if (STATE.showOnlyFavs && !STATE.favorites.includes(beat.id)) return false;
     if (STATE.selectedGenre && beat.genre !== STATE.selectedGenre) return false;
     if (STATE.selectedKey && beat.key !== STATE.selectedKey) return false;
     if (STATE.selectedBpm && Number(beat.bpm) !== Number(STATE.selectedBpm)) return false;
@@ -791,12 +850,11 @@ function renderFilteredAllBeats() {
     return true;
   });
 
-  // Сортировка битов
   filtered.sort((a, b) => {
     if (STATE.sortBy === "oldest") return a.id - b.id;
     if (STATE.sortBy === "bpm-asc") return (a.bpm || 0) - (b.bpm || 0);
     if (STATE.sortBy === "bpm-desc") return (b.bpm || 0) - (a.bpm || 0);
-    return b.id - a.id; // newest по умолчанию
+    return b.id - a.id;
   });
 
   if (countLabel) {
@@ -806,15 +864,13 @@ function renderFilteredAllBeats() {
   STATE.queue = filtered.map((b) => b.id);
 
   if (filtered.length === 0) {
-    const emptyText = STATE.showOnlyFavs
-      ? t.emptyFavorites || "В избранном пока нет битов."
-      : t.emptyCatalog || "По вашему запросу биты не найдены.";
+    const emptyText = t.emptyCatalog || "По вашему запросу биты не найдены.";
     grid.innerHTML = `<div style="color: var(--text-sub); padding: 16px 0; text-align: center; grid-column: 1 / -1;">${escapeHtml(emptyText)}</div>`;
     if (pagBar) pagBar.innerHTML = "";
     return;
   }
 
-  const perPage = window.innerWidth <= 768 ? 6 : 18;
+  const perPage = window.innerWidth <= 768 ? 6 : 20;
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
   if (STATE.currentPage > totalPages) STATE.currentPage = totalPages;
   if (STATE.currentPage < 1) STATE.currentPage = 1;
@@ -952,16 +1008,155 @@ function searchByHashtag(tagText) {
   const clearBtn = document.getElementById("clearSearchBtn");
   const clean = String(tagText).replace(/^#/, "").trim();
 
-  STATE.showOnlyFavs = false;
   STATE.searchQuery = clean;
   STATE.currentPage = 1;
   if (searchInp) searchInp.value = `#${clean}`;
   if (clearBtn) clearBtn.style.display = clean ? "flex" : "none";
 
-  updateHeaderBadges();
   renderAllSections();
   document.getElementById("allBeatsSection")?.scrollIntoView({ behavior: "smooth" });
 }
+
+function openFavoritesDrawer() {
+  const drawer = document.getElementById("favDrawer");
+  if (!drawer) return;
+  if (window.innerWidth <= 1180) {
+    closeBeatDrawer();
+  }
+  renderFavoritesDrawer();
+  drawer.classList.add("open");
+  document.body.classList.add("fav-drawer-open");
+  updateHeaderBadges();
+  setTimeout(() => {
+    moveCarouselTo(STATE.carouselIndex, false);
+    updatePopularArrowsVisibility();
+  }, 300);
+}
+
+function closeFavoritesDrawer() {
+  const drawer = document.getElementById("favDrawer");
+  if (!drawer || !drawer.classList.contains("open")) return;
+  drawer.classList.remove("open");
+  document.body.classList.remove("fav-drawer-open");
+  updateHeaderBadges();
+  setTimeout(() => {
+    moveCarouselTo(STATE.carouselIndex, false);
+    updatePopularArrowsVisibility();
+  }, 300);
+}
+
+function toggleFavoritesDrawer() {
+  const drawer = document.getElementById("favDrawer");
+  if (!drawer) return;
+  if (drawer.classList.contains("open")) {
+    closeFavoritesDrawer();
+  } else {
+    openFavoritesDrawer();
+  }
+}
+
+function renderFavoritesDrawer() {
+  const listEl = document.getElementById("favDrawerList");
+  const countBadge = document.getElementById("favDrawerTotalCount");
+  const sortLabelEl = document.getElementById("favCurrentSortLabel");
+  if (!listEl) return;
+
+  const t = getLangData();
+  if (countBadge) countBadge.textContent = STATE.favorites.length;
+
+  listEl.className = `fav-drawer-body layout-${STATE.favLayout}`;
+
+  document.querySelectorAll("[data-fav-layout]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.favLayout === STATE.favLayout);
+  });
+
+  const sortMap = {
+    recent: t.favSortRecent || "Недавние",
+    oldest: t.favSortOldest || "Недавно добавленные",
+    alpha: t.favSortAlpha || "По алфавиту",
+    bpm: t.favSortBpm || "По BPM"
+  };
+  if (sortLabelEl) sortLabelEl.textContent = sortMap[STATE.favSortBy] || sortMap.recent;
+
+  document.querySelectorAll("[data-fav-sort]").forEach((btn) => {
+    btn.classList.toggle("selected", btn.dataset.favSort === STATE.favSortBy);
+  });
+
+  let favBeats = STATE.favorites
+    .map((id) => STATE.beats.find((b) => b.id === Number(id)))
+    .filter(Boolean);
+
+  if (STATE.favSearchQuery) {
+    const q = STATE.favSearchQuery.toLowerCase().replace(/^#/, "");
+    favBeats = favBeats.filter(
+      (b) =>
+        b.title.toLowerCase().includes(q) ||
+        (b.genre || "").toLowerCase().includes(q) ||
+        b.hashtags.some((tag) => String(tag).toLowerCase().includes(q))
+    );
+  }
+
+  if (STATE.favSortBy === "recent") {
+    favBeats = [...favBeats].reverse();
+  } else if (STATE.favSortBy === "alpha") {
+    favBeats.sort((a, b) => a.title.localeCompare(b.title));
+  } else if (STATE.favSortBy === "bpm") {
+    favBeats.sort((a, b) => (a.bpm || 0) - (b.bpm || 0));
+  }
+
+  if (favBeats.length === 0) {
+    const msg = STATE.favSearchQuery
+      ? t.emptyCatalog || "По вашему запросу биты не найдены."
+      : t.emptyFavorites || "В избранном пока нет битов. Нажмите ♡ на любом треке.";
+    listEl.innerHTML = `<div class="fav-empty-box">${escapeHtml(msg)}</div>`;
+    return;
+  }
+
+  listEl.innerHTML = favBeats
+    .map((beat) => {
+      const isCurrentPlaying = STATE.currentBeatId === beat.id && STATE.isPlaying;
+      const meta = [beat.genre, beat.bpm ? `${beat.bpm} BPM` : "", beat.key].filter(Boolean).join(" • ");
+      return `
+        <div class="fav-item-card" data-beat-id="${beat.id}" data-action="open-info">
+          <div class="fav-item-left">
+            <div class="fav-item-cover ${isCurrentPlaying ? "playing" : ""}" data-action="play-pause" data-beat-id="${beat.id}">
+              <img
+                src="${escapeHtml(beat.cover)}"
+                alt="${escapeHtml(beat.title)}"
+                class="track-thumb-img"
+                onerror="handleCoverError(this)"
+              />
+              <div class="fav-item-play-overlay">
+                <div class="mini-play-circle">
+                  ${renderEqHtml()}
+                  <img
+                    src="${isCurrentPlaying ? "icons/pause.png" : "icons/play.png"}"
+                    alt="Play"
+                    class="custom-icon"
+                  />
+                </div>
+              </div>
+            </div>
+            <div class="fav-item-meta">
+              <div class="fav-item-title">${escapeHtml(beat.title)}</div>
+              <div class="fav-item-sub">${escapeHtml(meta)}</div>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="sq-btn liked fav-item-remove"
+            data-action="toggle-fav"
+            data-beat-id="${beat.id}"
+            title="${escapeHtml(t.titleRemove || "Удалить")}"
+          >
+            <img src="icons/heart-active.png" alt="Remove" class="custom-icon heart-is-active" />
+          </button>
+        </div>
+      `;
+    })
+    .join("");
+}
+
 function toggleModal(modalId, onBeforeOpen) {
   const el = document.getElementById(modalId);
   if (!el) return;
@@ -991,6 +1186,10 @@ function openBeatDrawer(beatId, allowToggle = true) {
   if (allowToggle && drawer.classList.contains("open") && Number(drawer.dataset.activeBeatId) === id) {
     closeBeatDrawer();
     return;
+  }
+
+  if (window.innerWidth <= 1180) {
+    closeFavoritesDrawer();
   }
 
   const beat = STATE.beats.find((b) => b.id === id);
@@ -1029,7 +1228,144 @@ function openBeatDrawer(beatId, allowToggle = true) {
       return `
         <div class="lic-box ${isWavPopular ? "popular-choice" : ""}">
           <div class="lic-info-col">
-            <div class="lic-title-text">${escapeHtml(licInfo.name)}${popularBadgeHtml}</div>
+            <div class="lic-title-text"><span>${escapeHtml(licInfo.name)}</span>${popularBadgeHtml}</div>
+            <div class="lic-desc-text">${escapeHtml(licInfo.desc)}</div>
+          </div>
+          <div class="lic-buy-col">
+            <span class="lic-price-tag">${escapeHtml(formatPrice(rubPrice))}</span>
+            <button
+              type="button"
+              class="pill-btn ${inCart ? "in-cart-active" : "bordeaux"}"
+              data-toggle-cart-beat="${beat.id}"
+              data-toggle-cart-tier="${tier}"
+            >
+              ${escapeHtml(inCart ? t.btnInCart || "В корзине" : t.btnBuyNow || "Купить")}
+            </button>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  licListEl.querySelectorAll("[data-toggle-cart-beat]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleCartItem(Number(btn.dataset.toggleCartBeat), btn.dataset.toggleCartTier);
+      openBeatDrawer(beat.id, false);
+    });
+  });
+
+  drawer.classList.add("open");
+  document.body.classList.add("drawer-open");
+
+  setTimeout(() => {
+    moveCarouselTo(STATE.carouselIndex, false);
+    updatePopularArrowsVisibility();
+  }, 300);
+}
+
+function closeBeatDrawer() {
+  const drawer = document.getElementById("beatDrawer");
+  if (!drawer || !drawer.classList.contains("open")) return;
+  drawer.classList.remove("open");
+  document.body.classList.remove("drawer-open");
+
+  setTimeout(() => {
+    moveCarouselTo(STATE.carouselIndex, false);
+    updatePopularArrowsVisibility();
+  }, 300);
+}
+
+function shareCurrentBeat(beatId) {
+  const url = `${window.location.origin}${window.location.pathname}?beat=${beatId}`;
+  const t = getLangData();
+  const toastMsg = t.linkCopiedToast || "Ссылка на бит скопирована";
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => showToast(toastMsg));
+  } else {
+    const tempInput = document.createElement("input");
+    tempInput.value = url;
+    document.body.appendChild(tempInput);
+    tempInput.select();
+    document.execCommand("copy");
+    document.body.removeChild(tempInput);
+    showToast(toastMsg);
+  }
+}
+
+function toggleModal(modalId, onBeforeOpen) {
+  const el = document.getElementById(modalId);
+  if (!el) return;
+  if (el.classList.contains("open")) {
+    el.classList.remove("open");
+  } else {
+    if (typeof onBeforeOpen === "function") onBeforeOpen();
+    el.classList.add("open");
+  }
+}
+
+function openModal(modalId) {
+  const el = document.getElementById(modalId);
+  if (el) el.classList.add("open");
+}
+
+function closeModal(modalId) {
+  const el = document.getElementById(modalId);
+  if (el) el.classList.remove("open");
+}
+
+function openBeatDrawer(beatId, allowToggle = true) {
+  const id = Number(beatId);
+  const drawer = document.getElementById("beatDrawer");
+  if (!drawer) return;
+
+  if (allowToggle && drawer.classList.contains("open") && Number(drawer.dataset.activeBeatId) === id) {
+    closeBeatDrawer();
+    return;
+  }
+
+  if (window.innerWidth <= 1180) {
+    closeFavoritesDrawer();
+  }
+
+  const beat = STATE.beats.find((b) => b.id === id);
+  if (!beat) return;
+
+  const t = getLangData();
+  drawer.dataset.activeBeatId = beat.id;
+
+  const coverEl = document.getElementById("bmCover");
+  coverEl.dataset.fallbackTried = "";
+  coverEl.onload = () => setBlurBackground("drawerBgBlur", coverEl.src);
+  coverEl.src = beat.cover;
+  setBlurBackground("drawerBgBlur", beat.cover);
+
+  document.getElementById("bmTitle").textContent = beat.title;
+  const specs = [beat.genre, beat.bpm ? `${beat.bpm} BPM` : "", beat.key, beat.detune].filter(Boolean);
+  document.getElementById("bmSpecs").textContent = specs.join(" • ");
+
+  document.getElementById("bmHashtags").innerHTML = renderHashtagButtons(beat.hashtags, 12);
+
+  syncBeatDrawerControls(beat.id);
+
+  const licOrder = ["MP3", "WAV", "TRACKOUT", "EXCLUSIVE"];
+  const licListEl = document.getElementById("bmLicensesList");
+
+  licListEl.innerHTML = licOrder
+    .map((tier) => {
+      const rubPrice = (beat.prices && beat.prices[tier]) || CONFIG.defaultPrices[tier];
+      const licInfo = (t.licenses && t.licenses[tier]) || { name: tier, desc: "" };
+      const inCart = STATE.cart.some((item) => item.beatId === beat.id && item.tier === tier);
+      const isWavPopular = tier === "WAV";
+      const popularBadgeHtml = isWavPopular
+        ? `<span class="popular-choice-badge">${escapeHtml(t.popularChoiceBadge || "Популярный выбор")}</span>`
+        : "";
+
+      return `
+        <div class="lic-box ${isWavPopular ? "popular-choice" : ""}">
+          <div class="lic-info-col">
+            <div class="lic-title-text"><span>${escapeHtml(licInfo.name)}</span>${popularBadgeHtml}</div>
             <div class="lic-desc-text">${escapeHtml(licInfo.desc)}</div>
           </div>
           <div class="lic-buy-col">
@@ -1113,6 +1449,8 @@ function syncBeatDrawerControls(beatId) {
   }
   if (favText) favText.textContent = isFav ? t.btnInFavorites || "В избранном" : t.toFavBtn || "В избранное";
 }
+
+
 function renderPriceListContent() {
   const t = getLangData();
   const container = document.getElementById("priceListContainer");
@@ -1169,6 +1507,8 @@ function openDemoDownloadModal(beatId) {
 
   openModal("demoModal");
 }
+
+
 function toggleFavorite(beatId) {
   const id = Number(beatId);
   const idx = STATE.favorites.indexOf(id);
@@ -1178,6 +1518,7 @@ function toggleFavorite(beatId) {
   localStorage.setItem("schuur_favs", JSON.stringify(STATE.favorites));
   updateHeaderBadges();
   renderAllSections();
+  renderFavoritesDrawer();
   syncPlayerHeart();
 
   const drawer = document.getElementById("beatDrawer");
@@ -1188,6 +1529,8 @@ function updateHeaderBadges() {
   const cartBadge = document.getElementById("cartCountBadge");
   const favBadge = document.getElementById("favCountBadge");
   const headerHeart = document.getElementById("headerHeartIcon");
+  const favBtn = document.getElementById("toggleFavDrawerBtn");
+  const favDrawerOpen = document.getElementById("favDrawer")?.classList.contains("open");
 
   if (cartBadge) {
     cartBadge.style.display = STATE.cart.length > 0 ? "flex" : "none";
@@ -1197,9 +1540,12 @@ function updateHeaderBadges() {
     favBadge.style.display = STATE.favorites.length > 0 ? "flex" : "none";
     favBadge.textContent = STATE.favorites.length;
   }
+  if (favBtn) {
+    favBtn.classList.toggle("active", Boolean(favDrawerOpen));
+  }
   if (headerHeart) {
-    headerHeart.src = STATE.showOnlyFavs ? "icons/heart-active.png" : "icons/heart.png";
-    headerHeart.classList.toggle("heart-is-active", STATE.showOnlyFavs);
+    headerHeart.src = favDrawerOpen ? "icons/heart-active.png" : "icons/heart.png";
+    headerHeart.classList.toggle("heart-is-active", Boolean(favDrawerOpen));
   }
 }
 
@@ -1390,6 +1736,8 @@ function handleCheckout() {
 
   window.location.href = CONFIG.robokassa.merchantLogin ? "success.html" : "success.html?demo_pay=1";
 }
+
+
 function updateRangeVisuals(rangeEl) {
   if (!rangeEl) return;
   const min = Number(rangeEl.min) || 0;
@@ -1467,6 +1815,7 @@ function initAudioPlayer() {
     syncVolumeIcon();
   });
 }
+
 function togglePlayBeat(beatId) {
   const id = Number(beatId);
   const beat = STATE.beats.find((b) => b.id === id);
@@ -1561,7 +1910,7 @@ function syncPlayIconsEverywhere() {
     if (iconImg) {
       iconImg.src = isThisPlaying ? "icons/pause.png" : "icons/play.png";
     }
-    if (btn.classList.contains("row-cover") || btn.classList.contains("nb-cover")) {
+    if (btn.classList.contains("row-cover") || btn.classList.contains("nb-cover") || btn.classList.contains("fav-item-cover")) {
       btn.classList.toggle("playing", isThisPlaying);
     }
     const popCard = btn.closest(".pop-card");
@@ -1594,6 +1943,8 @@ function formatTime(sec) {
   const s = Math.floor(sec % 60);
   return `${m}:${s < 10 ? "0" : ""}${s}`;
 }
+
+
 function populateFilterDropdowns() {
   const genreSel = document.getElementById("genreFilter");
   const keySel = document.getElementById("keyFilter");
@@ -1618,7 +1969,6 @@ function populateFilterDropdowns() {
 }
 
 function resetAllFilters() {
-  STATE.showOnlyFavs = false;
   STATE.searchQuery = "";
   STATE.sortBy = "newest";
   STATE.selectedGenre = "";
@@ -1649,6 +1999,7 @@ function initEventListeners() {
   document.getElementById("logoBtn")?.addEventListener("click", () => {
     resetAllFilters();
     closeBeatDrawer();
+    closeFavoritesDrawer();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
@@ -1679,16 +2030,84 @@ function initEventListeners() {
   document.getElementById("openCartBtn")?.addEventListener("click", () => {
     toggleModal("cartModal", renderCart);
   });
-  document.getElementById("toggleFavFilterBtn")?.addEventListener("click", () => {
-    STATE.showOnlyFavs = !STATE.showOnlyFavs;
-    STATE.currentPage = 1;
-    updateHeaderBadges();
-    renderAllSections();
+  document.getElementById("toggleFavDrawerBtn")?.addEventListener("click", () => {
+    toggleFavoritesDrawer();
   });
+  document.getElementById("closeFavDrawerBtn")?.addEventListener("click", closeFavoritesDrawer);
   document.getElementById("openPriceModalBtn")?.addEventListener("click", () => {
     toggleModal("priceModal", renderPriceListContent);
   });
 
+  const favMiniSearchBox = document.getElementById("favMiniSearchBox");
+  const favSearchToggleBtn = document.getElementById("favSearchToggleBtn");
+  const favSearchInput = document.getElementById("favSearchInput");
+  const favSearchClearBtn = document.getElementById("favSearchClearBtn");
+
+  favSearchToggleBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const isExpanded = favMiniSearchBox?.classList.toggle("expanded");
+    if (isExpanded) {
+      favSearchInput?.focus();
+    } else if (favSearchInput) {
+      favSearchInput.value = "";
+      STATE.favSearchQuery = "";
+      if (favSearchClearBtn) favSearchClearBtn.style.display = "none";
+      renderFavoritesDrawer();
+    }
+  });
+
+  favSearchInput?.addEventListener("input", () => {
+    STATE.favSearchQuery = favSearchInput.value.trim();
+    if (favSearchClearBtn) favSearchClearBtn.style.display = STATE.favSearchQuery ? "flex" : "none";
+    renderFavoritesDrawer();
+  });
+
+  favSearchClearBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (favSearchInput) favSearchInput.value = "";
+    STATE.favSearchQuery = "";
+    favSearchClearBtn.style.display = "none";
+    renderFavoritesDrawer();
+    favSearchInput?.focus();
+  });
+
+  const favViewTriggerBtn = document.getElementById("favViewTriggerBtn");
+  const favViewMenu = document.getElementById("favViewMenu");
+  favViewTriggerBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    favViewMenu?.classList.toggle("open");
+  });
+
+  document.querySelectorAll("[data-fav-sort]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      STATE.favSortBy = btn.dataset.favSort;
+      localStorage.setItem("schuur_fav_sort", STATE.favSortBy);
+      favViewMenu?.classList.remove("open");
+      renderFavoritesDrawer();
+    });
+  });
+
+  document.querySelectorAll("[data-fav-layout]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      STATE.favLayout = btn.dataset.favLayout;
+      localStorage.setItem("schuur_fav_layout", STATE.favLayout);
+      renderFavoritesDrawer();
+    });
+  });
+
+  document.getElementById("favDrawerList")?.addEventListener("click", (e) => {
+    const actionBtn = e.target.closest("[data-action]");
+    if (!actionBtn) return;
+    e.stopPropagation();
+    const action = actionBtn.dataset.action;
+    const beatId = Number(actionBtn.dataset.beatId);
+
+    if (action === "play-pause") togglePlayBeat(beatId);
+    else if (action === "toggle-fav") toggleFavorite(beatId);
+    else if (action === "open-info") openBeatDrawer(beatId, true);
+  });
   const langMenuBtn = document.getElementById("openLangMenuBtn");
   const langDropdownMenu = document.getElementById("langDropdownMenu");
   langMenuBtn?.addEventListener("click", (e) => {
@@ -1708,17 +2127,38 @@ function initEventListeners() {
       langDropdownMenu?.classList.remove("open");
     }
 
+    if (!e.target.closest("#favViewDropdownWrap")) {
+      favViewMenu?.classList.remove("open");
+    }
+
     if (!document.body.contains(e.target)) return;
+
+    const isInteractiveTarget =
+      e.target.closest("button") ||
+      e.target.closest("a") ||
+      e.target.closest("input") ||
+      e.target.closest("select") ||
+      e.target.closest("[data-action]") ||
+      e.target.closest(".pop-arrow") ||
+      e.target.closest(".car-arrow") ||
+      e.target.closest(".car-dot") ||
+      e.target.closest(".faq-item") ||
+      e.target.closest("#spotifyPlayer") ||
+      e.target.closest(".modal-backdrop");
 
     const drawer = document.getElementById("beatDrawer");
     if (drawer && drawer.classList.contains("open")) {
       const clickedInsideDrawer = e.target.closest("#beatDrawer");
-      const clickedBeatAction = e.target.closest("[data-action]");
-      const clickedPlayer = e.target.closest("#spotifyPlayer");
-      const clickedModal = e.target.closest(".modal-backdrop");
-      const clickedRandomBtn = e.target.closest("#randomBeatBtn");
-      if (!clickedInsideDrawer && !clickedBeatAction && !clickedPlayer && !clickedModal && !clickedRandomBtn) {
+      if (!clickedInsideDrawer && !isInteractiveTarget) {
         closeBeatDrawer();
+      }
+    }
+
+    const favDrawer = document.getElementById("favDrawer");
+    if (favDrawer && favDrawer.classList.contains("open")) {
+      const clickedInsideFavDrawer = e.target.closest("#favDrawer");
+      if (!clickedInsideFavDrawer && !isInteractiveTarget) {
+        closeFavoritesDrawer();
       }
     }
   });
@@ -1779,6 +2219,7 @@ function initEventListeners() {
     else if (action === "toggle-fav") toggleFavorite(beatId);
     else if (action === "open-info") openBeatDrawer(beatId, true);
   });
+
   document.getElementById("closeBeatDrawerBtn")?.addEventListener("click", closeBeatDrawer);
   document.getElementById("bmShareBtn")?.addEventListener("click", () => {
     const id = Number(document.getElementById("beatDrawer").dataset.activeBeatId);
@@ -1815,14 +2256,11 @@ function initEventListeners() {
   document.getElementById("footerHomeLink")?.addEventListener("click", () => {
     resetAllFilters();
     closeBeatDrawer();
+    closeFavoritesDrawer();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
   document.getElementById("footerFavLink")?.addEventListener("click", () => {
-    STATE.showOnlyFavs = true;
-    STATE.currentPage = 1;
-    updateHeaderBadges();
-    renderAllSections();
-    document.getElementById("allBeatsSection")?.scrollIntoView({ behavior: "smooth" });
+    openFavoritesDrawer();
   });
   document.getElementById("footerCartLink")?.addEventListener("click", () => {
     toggleModal("cartModal", renderCart);

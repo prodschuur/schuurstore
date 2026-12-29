@@ -7,7 +7,7 @@
 
   <link rel="icon" type="image/png" href="covers/favicon.png" />
   <link rel="apple-touch-icon" href="covers/favicon.png" />
-  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="stylesheet" href="style.css?v=11" />
 </head>
 <body>
   <!-- =====================================================================
@@ -24,6 +24,7 @@
         <button type="button" class="header-nav-link" id="navFaqBtn" data-i18n="navFaq">Частые вопросы</button>
       </nav>
     </div>
+
     <div class="header-center">
       <div class="search-pill">
         <img src="icons/search.png" alt="Поиск" class="custom-icon search-ico" />
@@ -61,7 +62,7 @@
         <span class="badge-dot" id="cartCountBadge" style="display: none;">0</span>
       </button>
 
-      <button class="circle-icon-btn" id="toggleFavFilterBtn" type="button" title="Избранное" data-i18n-title="titleFavorites">
+      <button class="circle-icon-btn" id="toggleFavDrawerBtn" type="button" title="Избранное" data-i18n-title="titleFavorites">
         <img src="icons/heart.png" alt="Избранное" class="custom-icon" id="headerHeartIcon" />
         <span class="badge-dot" id="favCountBadge" style="display: none;">0</span>
       </button>
@@ -127,52 +128,70 @@
         <button class="pop-arrow next" id="popNextBtn" type="button" title="Прокрутить вправо" data-i18n-title="titleScrollRight" style="display: none;">❯</button>
       </div>
     </section>
-    <!-- 3. ВСЕ БИТЫ (6 в ряд + сортировка + случайный бит + страницы) -->
+    <!-- 3. ВСЕ БИТЫ (СЛЕВА ФИЛЬТРЫ, СПРАВА КАТАЛОГ) -->
     <section class="catalog-section" id="allBeatsSection">
       <div class="section-head centered">
         <h2 class="title-white" id="allBeatsHeading" data-i18n="allBeatsTitle">Все биты</h2>
       </div>
 
-      <div class="filters-strip centered">
-        <select class="dark-select" id="sortFilter">
-          <option value="newest" data-i18n="sortNewest">Сначала новые</option>
-          <option value="oldest" data-i18n="sortOldest">Сначала старые</option>
-          <option value="bpm-asc" data-i18n="sortBpmAsc">BPM: по возрастанию</option>
-          <option value="bpm-desc" data-i18n="sortBpmDesc">BPM: по убыванию</option>
-        </select>
+      <div class="all-beats-layout">
+        <aside class="filters-sidebar">
+          <div class="filters-sidebar-title" data-i18n="filtersTitle">Фильтры</div>
 
-        <select class="dark-select" id="genreFilter">
-          <option value="" data-i18n="allGenres">Все жанры</option>
-        </select>
+          <div class="filter-group">
+            <label for="sortFilter" class="filter-label" data-i18n="filterSortLabel">Сортировка</label>
+            <select class="dark-select" id="sortFilter">
+              <option value="newest" data-i18n="sortNewest">Сначала новые</option>
+              <option value="oldest" data-i18n="sortOldest">Сначала старые</option>
+              <option value="bpm-asc" data-i18n="sortBpmAsc">BPM: по возрастанию</option>
+              <option value="bpm-desc" data-i18n="sortBpmDesc">BPM: по убыванию</option>
+            </select>
+          </div>
 
-        <select class="dark-select" id="keyFilter">
-          <option value="" data-i18n="allKeys">Все тональности</option>
-        </select>
+          <div class="filter-group">
+            <label for="genreFilter" class="filter-label" data-i18n="filterGenreLabel">Жанр</label>
+            <select class="dark-select" id="genreFilter">
+              <option value="" data-i18n="allGenres">Все жанры</option>
+            </select>
+          </div>
 
-        <input
-          type="number"
-          class="dark-input"
-          id="bpmFilter"
-          placeholder="BPM"
-          data-i18n-placeholder="bpmPlaceholder"
-          min="40"
-          max="260"
-        />
+          <div class="filter-group">
+            <label for="keyFilter" class="filter-label" data-i18n="filterKeyLabel">Тональность</label>
+            <select class="dark-select" id="keyFilter">
+              <option value="" data-i18n="allKeys">Все тональности</option>
+            </select>
+          </div>
 
-        <button class="pill-btn" id="randomBeatBtn" type="button" title="Случайный бит" data-i18n-title="titleRandomBeat">
-          <img src="icons/dice.png" alt="Случайный бит" class="custom-icon" />
-          <span data-i18n="randomBeatBtn">Случайный бит</span>
-        </button>
+          <div class="filter-group">
+            <label for="bpmFilter" class="filter-label" data-i18n="bpmPlaceholder">BPM</label>
+            <input
+              type="number"
+              class="dark-input"
+              id="bpmFilter"
+              placeholder="BPM"
+              data-i18n-placeholder="bpmPlaceholder"
+              min="40"
+              max="260"
+            />
+          </div>
 
-        <button class="pill-btn" id="resetFiltersBtn" type="button" data-i18n="resetBtn">Сбросить</button>
+          <div class="filters-sidebar-actions">
+            <button class="pill-btn bordeaux" id="randomBeatBtn" type="button" title="Случайный бит" data-i18n-title="titleRandomBeat">
+              <img src="icons/dice.png" alt="Случайный бит" class="custom-icon" />
+              <span data-i18n="randomBeatBtn">Случайный бит</span>
+            </button>
+
+            <button class="pill-btn" id="resetFiltersBtn" type="button" data-i18n="resetBtn">Сбросить</button>
+          </div>
+        </aside>
+
+        <div class="all-beats-content">
+          <div class="catalog-counter" id="catalogCountLabel"></div>
+          <div class="tracks-grid-responsive" id="allBeatsGrid"></div>
+          <div class="pagination-bar" id="allBeatsPagination"></div>
+        </div>
       </div>
-
-      <div class="catalog-counter" id="catalogCountLabel"></div>
-
-      <div class="tracks-grid-responsive" id="allBeatsGrid"></div>
-      <div class="pagination-bar" id="allBeatsPagination"></div>
     </section>
-
     <!-- 4. ЧАСТЫЕ ВОПРОСЫ (FAQ) -->
     <section class="catalog-section faq-section" id="faqSection">
       <div class="section-head centered">
@@ -181,6 +200,7 @@
       <div class="faq-list" id="faqListContainer"></div>
     </section>
   </main>
+
   <!-- =====================================================================
        ПОДВАЛ САЙТА
        ===================================================================== -->
@@ -208,6 +228,7 @@
         Icons by <a href="https://flaticon.com" target="_blank" rel="noopener noreferrer">Flaticon</a>
       </p>
     </div>
+
     <div class="footer-col">
       <h4 data-i18n="footerNavTitle">Разделы</h4>
       <ul>
@@ -232,6 +253,92 @@
       <p id="footerContactsText"></p>
     </div>
   </footer>
+
+  <!-- =====================================================================
+       ЛЕВАЯ ВЫДВИЖНАЯ ПАНЕЛЬ «ИЗБРАННОЕ» В СТИЛЕ SPOTIFY (440PX)
+       ===================================================================== -->
+  <aside class="fav-drawer" id="favDrawer" aria-hidden="true">
+    <div class="fav-drawer-head">
+      <div class="fav-drawer-title-row">
+        <div class="fav-drawer-heading">
+          <img src="icons/heart-active.png" alt="Избранное" class="custom-icon heart-is-active" />
+          <h3 data-i18n="sectionFavorites">Избранное</h3>
+          <span class="fav-drawer-count" id="favDrawerTotalCount">0</span>
+        </div>
+
+        <button class="circle-icon-btn sm-close" id="closeFavDrawerBtn" type="button" title="Закрыть" data-i18n-title="titleClose">
+          <img src="icons/close.png" alt="Закрыть" class="custom-icon" />
+        </button>
+      </div>
+
+      <div class="fav-toolbar-row">
+        <div class="fav-mini-search" id="favMiniSearchBox">
+          <button type="button" class="fav-search-toggle-btn" id="favSearchToggleBtn" title="Поиск по избранному" data-i18n-title="titleFavSearch">
+            <img src="icons/search.png" alt="Поиск" class="custom-icon" />
+          </button>
+          <input
+            type="text"
+            id="favSearchInput"
+            placeholder="Поиск в избранном..."
+            data-i18n-placeholder="favSearchPlaceholder"
+            autocomplete="off"
+          />
+          <button type="button" class="fav-search-clear-btn" id="favSearchClearBtn" style="display: none;">
+            <img src="icons/close.png" alt="Очистить" class="custom-icon" />
+          </button>
+        </div>
+
+        <div class="fav-view-dropdown-wrap" id="favViewDropdownWrap">
+          <button type="button" class="fav-view-trigger" id="favViewTriggerBtn">
+            <span id="favCurrentSortLabel" data-i18n="favSortRecent">Недавние</span>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M15 14.5H5V13h10v1.5zm0-5.75H5v-1.5h10v1.5zM15 3H5V1.5h10V3zM3 3H1V1.5h2V3zm0 11.5H1V13h2v1.5zm0-5.75H1v-1.5h2v1.5z"/>
+            </svg>
+          </button>
+
+          <div class="fav-view-menu" id="favViewMenu">
+            <div class="fav-menu-section-label" data-i18n="favMenuSortTitle">Сортировка</div>
+            <button type="button" class="fav-sort-option selected" data-fav-sort="recent">
+              <span data-i18n="favSortRecent">Недавние</span>
+              <span class="fav-check">✓</span>
+            </button>
+            <button type="button" class="fav-sort-option" data-fav-sort="oldest">
+              <span data-i18n="favSortOldest">Недавно добавленные (сначала старые)</span>
+              <span class="fav-check">✓</span>
+            </button>
+            <button type="button" class="fav-sort-option" data-fav-sort="alpha">
+              <span data-i18n="favSortAlpha">По алфавиту</span>
+              <span class="fav-check">✓</span>
+            </button>
+            <button type="button" class="fav-sort-option" data-fav-sort="bpm">
+              <span data-i18n="favSortBpm">По BPM</span>
+              <span class="fav-check">✓</span>
+            </button>
+
+            <div class="fav-menu-divider"></div>
+            <div class="fav-menu-section-label" data-i18n="favMenuFormatTitle">Формат библиотеки</div>
+            <div class="fav-layout-modes" id="favLayoutModes">
+              <button type="button" class="fav-layout-btn" data-fav-layout="compact" title="Компактный список" data-i18n-title="favLayoutCompact">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M1 2.5h14V4H1V2.5zm0 4.75h14v1.5H1v-1.5zM1 12h14v1.5H1V12z"/></svg>
+              </button>
+              <button type="button" class="fav-layout-btn active" data-fav-layout="list" title="Список" data-i18n-title="favLayoutList">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M15 14.5H5V13h10v1.5zm0-5.75H5v-1.5h10v1.5zM15 3H5V1.5h10V3zM3 3H1V1.5h2V3zm0 11.5H1V13h2v1.5zm0-5.75H1v-1.5h2v1.5z"/></svg>
+              </button>
+              <button type="button" class="fav-layout-btn" data-fav-layout="grid-sm" title="Мелкая сетка" data-i18n-title="favLayoutGridSm">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M1 1h3.5v3.5H1V1zm5.25 0h3.5v3.5h-3.5V1zm5.25 0H15v3.5h-3.5V1zM1 6.25h3.5v3.5H1v-3.5zm5.25 0h3.5v3.5h-3.5v-3.5zm5.25 0H15v3.5h-3.5v-3.5zM1 11.5h3.5V15H1v-3.5zm5.25 0h3.5V15h-3.5v-3.5zm5.25 0H15V15h-3.5v-3.5z"/></svg>
+              </button>
+              <button type="button" class="fav-layout-btn" data-fav-layout="grid-lg" title="Крупная сетка" data-i18n-title="favLayoutGridLg">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M1 1h6v6H1V1zm8 0h6v6H9V1zM1 9h6v6H1V9zm8 0h6v6H9V9z"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fav-drawer-body layout-list" id="favDrawerList"></div>
+  </aside>
+
   <!-- =====================================================================
        ВЫДВИЖНАЯ ПАНЕЛЬ ИНФОРМАЦИИ О БИТЕ СПРАВА (DRAWER)
        ===================================================================== -->
@@ -255,6 +362,7 @@
       <div class="drawer-cover-full">
         <img id="bmCover" src="" alt="Обложка бита" class="drawer-cover-img" />
       </div>
+
       <div class="drawer-body-padded">
         <h2 id="bmTitle" class="drawer-beat-title">-</h2>
         <p class="bm-specs" id="bmSpecs">-</p>
@@ -286,6 +394,7 @@
       </div>
     </div>
   </aside>
+
   <!-- =====================================================================
        МОДАЛЬНОЕ ОКНО: ПРАЙС-ЛИСТ
        ===================================================================== -->
@@ -300,6 +409,7 @@
       <div id="priceListContainer" class="price-table-list"></div>
     </div>
   </div>
+
   <!-- =====================================================================
        МОДАЛЬНОЕ ОКНО: ДОКУМЕНТЫ
        ===================================================================== -->
@@ -314,6 +424,7 @@
       <div id="docModalBody" class="doc-modal-body"></div>
     </div>
   </div>
+
   <!-- =====================================================================
        МОДАЛЬНОЕ ОКНО: УСЛОВИЯ СКАЧИВАНИЯ ДЕМО
        ===================================================================== -->
@@ -342,6 +453,7 @@
       </div>
     </div>
   </div>
+
   <!-- =====================================================================
        МОДАЛЬНОЕ ОКНО: КОРЗИНА С ПРОМОКОДАМИ
        ===================================================================== -->
@@ -380,6 +492,7 @@
   </div>
 
   <div class="toast-banner" id="toastBanner"></div>
+
   <!-- =====================================================================
        НИЖНИЙ АУДИОПЛЕЕР В СТИЛЕ SPOTIFY
        ===================================================================== -->
@@ -431,6 +544,7 @@
         <span id="spDuration">0:00</span>
       </div>
     </div>
+
     <div class="sp-right">
       <button class="sp-ctrl-ico" id="spInfoBtn" type="button" title="Информация о бите" data-i18n-title="titleBeatInfo">
         <img src="icons/sidebar.png" alt="Инфо" class="custom-icon" />
@@ -441,15 +555,15 @@
       </button>
 
       <div class="sp-vol-wrap">
-        <button class="sp-ctrl-ico" id="spMuteBtn" type="button" title="Звук" data-i18n-title="titleVolume">
+        <button class="sp-ctrl-ico" id="spMuteBtn" type="button" title="Громкость" data-i18n-title="titleVolume">
           <img src="icons/volume.png" alt="Громкость" class="custom-icon" id="spVolumeIcon" />
         </button>
-        <input type="range" id="spVolumeBar" class="spotify-range" min="0" max="1" step="0.01" value="0.85" />
+        <input type="range" id="spVolumeBar" class="spotify-range" min="0" max="1" value="0.85" step="0.01" />
       </div>
     </div>
   </div>
 
   <audio id="mainAudio" preload="metadata"></audio>
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
