@@ -9,6 +9,10 @@ const CONFIG = {
     min: 60,
     max: 220
   },
+  durationBounds: {
+    min: 0,
+    max: 600
+  },
   robokassa: {
     merchantLogin: "",
     testMode: true
@@ -34,15 +38,20 @@ const STATE = {
   favSearchQuery: "",
   favSortBy: localStorage.getItem("schuur_fav_sort") || "recent",
   favLayout: localStorage.getItem("schuur_fav_layout") || "list",
+  catalogLayout: localStorage.getItem("schuur_cat_layout") || "list",
+  randomTagsPool: [],
   cart: JSON.parse(localStorage.getItem("schuur_cart") || "[]"),
   promoUsageCounts: JSON.parse(localStorage.getItem("schuur_promo_uses") || "{}"),
   appliedPromo: null,
   searchQuery: "",
   sortBy: "newest",
   selectedGenre: "",
+  selectedType: "",
   selectedKey: "",
   bpmMin: CONFIG.bpmBounds.min,
   bpmMax: CONFIG.bpmBounds.max,
+  durMin: CONFIG.durationBounds.min,
+  durMax: CONFIG.durationBounds.max,
   currentPage: 1,
   currentBeatId: null,
   isPlaying: false,
@@ -58,13 +67,13 @@ const STATE = {
   carouselTimer: null,
   toastTimer: null
 };
+
 function applyResponsiveZoomAndHeader() {
   const screenW = window.innerWidth;
   const dpr = window.devicePixelRatio || 1;
   let zoomVal = 1;
 
   if (screenW > 1024) {
-    // Базовый эталон: 2K монитор (2560px) при масштабе 100%
     const effectiveWidth = screenW * (dpr > 1.25 ? 1.06 : 1);
     if (effectiveWidth < 2480) {
       zoomVal = Math.max(0.76, Math.min(1, effectiveWidth / 2560));
@@ -83,7 +92,7 @@ function applyResponsiveZoomAndHeader() {
   const openDrawersWidth = (leftDrawerOpen ? 440 : 0) + (rightDrawerOpen ? 440 : 0);
   const availableHeaderSpace = screenW / zoomVal - openDrawersWidth;
 
-  const shouldCompact = screenW <= 1280 || availableHeaderSpace < 1160;
+  const shouldCompact = screenW <= 1280 || availableHeaderSpace < 1180;
   header.classList.toggle("compact-header", shouldCompact);
 
   if (!shouldCompact) {
@@ -95,7 +104,7 @@ function fitHashtagsSingleLine() {
   document.querySelectorAll(".nb-tags, .hashtags-row, .row-tags").forEach((container) => {
     if (container.closest(".beat-drawer")) return;
 
-    const pills = Array.from(container.querySelectorAll(".hash-pill"));
+    const pills = Array.from(container.querySelectorAll(".hash-pill, .type-pill"));
     const oldMore = container.querySelector(".hash-more-pill");
     if (oldMore) oldMore.remove();
 
@@ -135,6 +144,7 @@ function fitHashtagsSingleLine() {
     }
   });
 }
+
 function escapeHtml(str) {
   if (str === null || str === undefined) return "";
   return String(str)
@@ -193,7 +203,62 @@ function setBlurBackground(elId, coverUrl) {
 function renderEqHtml() {
   return `<div class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></div>`;
 }
+
+function hidePreloader() {
+  const preloader = document.getElementById("sitePreloader");
+  if (!preloader || preloader.classList.contains("hidden")) return;
+  preloader.classList.add("hidden");
+  setTimeout(() => {
+    preloader.remove();
+  }, 400);
+}
+
+function probeBeatDurations() {
+  let maxFound = 0;
+  let loadedCount = 0;
+
+  STATE.beats.forEach((beat) => {
+    if (!beat.audio) return;
+    const probe = new Audio();
+    probe.preload = "metadata";
+    probe.src = beat.audio;
+
+    const finalize = () => {
+      loadedCount++;
+      if (maxFound > 0) {
+        const roundedMax = Math.max(60, Math.ceil(maxFound / 10) * 10);
+        CONFIG.durationBounds.max = roundedMax;
+        if (STATE.durMax >= roundedMax || STATE.durMax === 600) {
+          STATE.durMax = roundedMax;
+        }
+        const dMinR = document.getElementById("durMinRange");
+        const dMaxR = document.getElementById("durMaxRange");
+        if (dMinR) dMinR.max = roundedMax;
+        if (dMaxR) dMaxR.max = roundedMax;
+        syncDurationSliderUI();
+      }
+      if (loadedCount === STATE.beats.length) {
+        renderFilteredAllBeats();
+        syncPlayIconsEverywhere();
+        requestAnimationFrame(fitHashtagsSingleLine);
+      }
+    };
+
+    probe.addEventListener("loadedmetadata", () => {
+      if (Number.isFinite(probe.duration) && probe.duration > 0) {
+        beat.durationSec = Math.round(probe.duration);
+        if (beat.durationSec > maxFound) maxFound = beat.durationSec;
+      }
+      finalize();
+    });
+
+    probe.addEventListener("error", finalize);
+  });
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
+  const fallbackPreloaderTimer = setTimeout(hidePreloader, 3500);
+
   try {
     applyResponsiveZoomAndHeader();
 
@@ -214,14 +279,26 @@ document.addEventListener("DOMContentLoaded", async () => {
       STATE.lang = Object.keys(STATE.texts)[0] || "ru";
     }
 
-    STATE.beats = STATE.beats.map((beat) => ({
-      ...beat,
-      id: Number(beat.id),
-      bpm: Number(beat.bpm) || 0,
-      hashtags: Array.isArray(beat.hashtags) ? beat.hashtags : []
-    }));
+    STATE.beats = STATE.beats.map((beat) => {
+      let parsedTypes = [];
+      if (Array.isArray(beat.types)) {
+        parsedTypes = beat.types.map((t) => String(t).trim()).filter(Boolean);
+      } else if (typeof beat.type === "string" && beat.type.trim()) {
+        parsedTypes = beat.type.split(",").map((t) => t.trim()).filter(Boolean);
+      }
+      return {
+        ...beat,
+        id: Number(beat.id),
+        bpm: Number(beat.bpm) || 0,
+        durationSec: Number(beat.duration) || 0,
+        hashtags: Array.isArray(beat.hashtags) ? beat.hashtags : [],
+        types: parsedTypes
+      };
+    });
 
     initBpmBoundsFromBeats();
+    initDurationBounds();
+    refreshRandomTagsPool(false);
     preloadBannerImages();
     initEventListeners();
     initVoiceSearch();
@@ -232,14 +309,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderFavoritesDrawer();
     initAudioPlayer();
     applyResponsiveZoomAndHeader();
+    probeBeatDurations();
 
     const params = new URLSearchParams(window.location.search);
     const sharedBeatId = Number(params.get("beat"));
     if (sharedBeatId && STATE.beats.some((b) => b.id === sharedBeatId)) {
       openBeatDrawer(sharedBeatId, false);
     }
+
+    clearTimeout(fallbackPreloaderTimer);
+    requestAnimationFrame(() => setTimeout(hidePreloader, 180));
   } catch (error) {
     console.error("Ошибка загрузки каталога:", error);
+    clearTimeout(fallbackPreloaderTimer);
+    hidePreloader();
   }
 });
 
@@ -255,6 +338,7 @@ function preloadBannerImages() {
     });
   });
 }
+
 function initVoiceSearch() {
   const voiceBtn = document.getElementById("voiceSearchBtn");
   const searchInput = document.getElementById("searchInput");
@@ -320,10 +404,8 @@ function initVoiceSearch() {
       if (!text) return;
 
       gotResult = true;
-      searchInput.value = text;
-      STATE.searchQuery = text;
+      syncSearchInputs(text);
       STATE.currentPage = 1;
-      if (clearBtn) clearBtn.style.display = "flex";
       renderAllSections();
 
       if (finalTranscript) {
@@ -407,6 +489,7 @@ function initKeyboardShortcuts() {
     }
   });
 }
+
 function getLangData() {
   return STATE.texts[STATE.lang] || STATE.texts.ru || {};
 }
@@ -449,6 +532,15 @@ function getBeatPriceRangeText(beat) {
   return symbol === "$" ? `$${minFormatted} – $${maxFormatted}` : `${minFormatted} – ${maxFormatted} ${symbol}`;
 }
 
+function getBeatMinPriceText(beat) {
+  const pricesObj = beat.prices || CONFIG.defaultPrices;
+  const vals = ["MP3", "WAV", "TRACKOUT", "EXCLUSIVE"]
+    .map((tier) => Number(pricesObj[tier] || CONFIG.defaultPrices[tier]))
+    .filter((v) => v > 0);
+  if (!vals.length) return "";
+  return formatPrice(Math.min(...vals));
+}
+
 function applyLanguage(langCode) {
   if (!STATE.texts[langCode]) return;
   STATE.lang = langCode;
@@ -482,9 +574,11 @@ function applyLanguage(langCode) {
 
   renderLangDropdown();
   renderCarousel();
+  renderLicensesShowcase();
   renderAllSections();
   renderFaqSection();
   renderFavoritesDrawer();
+  updateHeaderBadges();
   renderCart();
 
   const drawer = document.getElementById("beatDrawer");
@@ -517,6 +611,157 @@ function renderLangDropdown() {
       menu.classList.remove("open");
     });
   });
+}
+
+function renderLicensesShowcase() {
+  const grid = document.getElementById("licensesShowcaseGrid");
+  const compareWrap = document.getElementById("showcaseCompareWrap");
+  if (!grid) return;
+
+  const t = getLangData();
+  const isEn = STATE.lang === "en";
+  const tiers = ["MP3", "WAV", "TRACKOUT", "EXCLUSIVE"];
+
+  const defaultBullets = isEn
+    ? {
+        MP3: ["MP3 (320 kbps) file", "Up to 10,000 streams", "1 music video", "Signed agreement issued in DM"],
+        WAV: ["WAV 24-bit + MP3 files", "Up to 100,000 streams", "Live shows & radio", "Signed agreement issued in DM"],
+        TRACKOUT: ["Full Stems + WAV + MP3", "Unlimited streams", "Unlimited videos & shows", "Signed agreement issued in DM"],
+        EXCLUSIVE: ["Full buyout of all rights", "Beat removed from store", "Full Stems + WAV + MP3", "Personal contract with signature"]
+      }
+    : {
+        MP3: ["Файл MP3 (320 kbps)", "До 10 000 прослушиваний", "Монетизация 1 клипа", "Именной договор с подписью в ЛС"],
+        WAV: ["Файлы WAV 24-bit + MP3", "До 100 000 прослушиваний", "Концерты, радио и клипы", "Именной договор с подписью в ЛС"],
+        TRACKOUT: ["Все дорожки (Stems) + WAV + MP3", "Безлимит прослушиваний", "Безлимит клипов и выступлений", "Именной договор с подписью в ЛС"],
+        EXCLUSIVE: ["Полный выкуп всех прав", "Бит снимается с продажи", "Все дорожки (Stems) + WAV + MP3", "Личный договор с подписью"]
+      };
+
+  const viewBtnLabel = t.viewLicenseBtn || (isEn ? "View License" : "Посмотреть лицензию");
+
+  grid.innerHTML = tiers
+    .map((tier) => {
+      const info = (t.licenses && t.licenses[tier]) || { name: tier, desc: "" };
+      const isPopular = tier === "WAV";
+      const priceText =
+        tier === "EXCLUSIVE"
+          ? `${isEn ? "from " : "от "}${formatPrice(CONFIG.defaultPrices[tier])}`
+          : formatPrice(CONFIG.defaultPrices[tier]);
+      const bullets = Array.isArray(info.features) ? info.features : defaultBullets[tier] || [];
+
+      return `
+        <article class="lic-showcase-card ${isPopular ? "is-popular" : ""}">
+          ${isPopular ? `<span class="lic-popular-ribbon">${escapeHtml(t.popularChoiceBadge || "Популярный выбор")}</span>` : ""}
+          <div>
+            <div class="lic-sc-head">
+              <div class="lic-sc-name">${escapeHtml(info.name)}</div>
+              <div class="lic-sc-price">${escapeHtml(priceText)}</div>
+            </div>
+            <ul class="lic-sc-features" style="margin-top: 14px;">
+              ${bullets
+                .map(
+                  (line) => `
+                    <li>
+                      <span class="lic-sc-check">✓</span>
+                      <span>${escapeHtml(line)}</span>
+                    </li>
+                  `
+                )
+                .join("")}
+            </ul>
+          </div>
+
+          <button type="button" class="pill-btn ${isPopular ? "bordeaux" : ""} lic-sc-view-btn" data-view-license-tier="${tier}">
+            ${escapeHtml(viewBtnLabel)}
+          </button>
+        </article>
+      `;
+    })
+    .join("");
+
+  grid.querySelectorAll("[data-view-license-tier]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      openSingleLicenseRulesModal(btn.dataset.viewLicenseTier);
+    });
+  });
+
+  if (compareWrap) {
+    compareWrap.innerHTML = buildComparisonTableHtml();
+  }
+}
+function buildComparisonTableHtml() {
+  const isEn = STATE.lang === "en";
+  const rows = isEn
+    ? [
+        ["Audio Formats", "MP3 (320 kbps)", "WAV 24-bit + MP3", "Stems + WAV + MP3", "Stems + WAV + MP3"],
+        ["Streaming Limit", "Up to 10,000", "Up to 100,000", "Unlimited", "Unlimited"],
+        ["Commercial Distribution", "✓", "✓", "✓", "✓"],
+        ["Live Shows & Radio", "Non-profit", "✓", "✓", "✓"],
+        ["Music Video Monetization", "1 video", "✓", "✓", "✓"],
+        ["Exclusive Rights (Removed from store)", "—", "—", "—", "✓"],
+        ["Single Intro Producer Tag", "✓", "✓", "✓", "✓"],
+        ["Signed License Agreement (in DM)", "✓", "✓", "✓", "✓"]
+      ]
+    : [
+        ["Форматы файлов", "MP3 (320 kbps)", "WAV 24-bit + MP3", "Stems + WAV + MP3", "Stems + WAV + MP3"],
+        ["Лимит прослушиваний", "До 10 000", "До 100 000", "Безлимит", "Безлимит"],
+        ["Дистрибуция на площадки", "✓", "✓", "✓", "✓"],
+        ["Концерты и радио", "Некоммерч.", "✓", "✓", "✓"],
+        ["Монетизация клипов", "1 клип", "✓", "✓", "✓"],
+        ["Полный выкуп (удаление из каталога)", "—", "—", "—", "✓"],
+        ["Один фирменный войстег в начале", "✓", "✓", "✓", "✓"],
+        ["Именной договор с подписью (в ЛС)", "✓", "✓", "✓", "✓"]
+      ];
+
+  const featureHeader = isEn ? "License Features" : "Параметры тарифа";
+  const renderCell = (val) => {
+    if (val === "✓") return `<span class="cmp-yes">✓</span>`;
+    if (val === "—") return `<span class="cmp-no">—</span>`;
+    return escapeHtml(val);
+  };
+
+  return `
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th>${escapeHtml(featureHeader)}</th>
+          <th>MP3</th>
+          <th class="col-wav">WAV</th>
+          <th>Trackout</th>
+          <th>Exclusive</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows
+          .map(
+            (r) => `
+              <tr>
+                <td>${escapeHtml(r[0])}</td>
+                <td>${renderCell(r[1])}</td>
+                <td>${renderCell(r[2])}</td>
+                <td>${renderCell(r[3])}</td>
+                <td>${renderCell(r[4])}</td>
+              </tr>
+            `
+          )
+          .join("")}
+      </tbody>
+    </table>
+  `;
+}
+
+function openSingleLicenseRulesModal(tier) {
+  const t = getLangData();
+  const isEn = STATE.lang === "en";
+  const info = (t.licenses && t.licenses[tier]) || { name: tier, desc: "" };
+  const fullRules =
+    (t.licenseFullRules && t.licenseFullRules[tier]) ||
+    (isEn
+      ? `<p><strong>${escapeHtml(info.name)}:</strong> ${escapeHtml(info.desc)}.</p><p>A personalized license agreement signed by the producer is issued directly in DMs after payment confirmation with your artist stage name.</p>`
+      : `<p><strong>${escapeHtml(info.name)}:</strong> ${escapeHtml(info.desc)}.</p><p>Именной лицензионный договор с правами и подписью со стороны продюсера оформляется и выдаётся лично в ЛС сразу после оплаты с указанием вашего творческого псевдонима.</p>`);
+
+  document.getElementById("docModalTitle").textContent = info.name;
+  document.getElementById("docModalBody").innerHTML = fullRules;
+  openModal("docModal");
 }
 
 function renderFaqSection() {
@@ -722,33 +967,90 @@ function initCarouselTransitions() {
     }
   });
 }
-
 function isAnyFilterActive() {
   return Boolean(
     STATE.searchQuery ||
       STATE.selectedGenre ||
+      STATE.selectedType ||
       STATE.selectedKey ||
       STATE.bpmMin > CONFIG.bpmBounds.min ||
-      STATE.bpmMax < CONFIG.bpmBounds.max
+      STATE.bpmMax < CONFIG.bpmBounds.max ||
+      STATE.durMin > CONFIG.durationBounds.min ||
+      STATE.durMax < CONFIG.durationBounds.max
   );
+}
+
+function syncSearchInputs(newValue) {
+  STATE.searchQuery = newValue;
+  const mainInp = document.getElementById("searchInput");
+  const mainClear = document.getElementById("clearSearchBtn");
+  const miniInp = document.getElementById("catalogMiniSearchInput");
+  const miniClear = document.getElementById("catalogMiniClearBtn");
+
+  if (mainInp && mainInp.value !== newValue) mainInp.value = newValue;
+  if (mainClear) mainClear.style.display = newValue ? "flex" : "none";
+  if (miniInp && miniInp.value !== newValue) miniInp.value = newValue;
+  if (miniClear) miniClear.style.display = newValue ? "flex" : "none";
+}
+
+function refreshRandomTagsPool(shouldRender = true) {
+  const allTagsSet = new Set();
+  STATE.beats.forEach((b) => {
+    b.hashtags.forEach((tag) => {
+      const clean = String(tag).trim().toLowerCase();
+      if (clean) allTagsSet.add(clean);
+    });
+  });
+
+  const arr = [...allTagsSet];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+
+  STATE.randomTagsPool = arr.slice(0, 14);
+  if (shouldRender) renderRandomTagsToolbar();
+}
+
+function renderRandomTagsToolbar() {
+  const strip = document.getElementById("randomTagsStrip");
+  if (!strip) return;
+
+  if (!STATE.randomTagsPool.length) {
+    strip.innerHTML = "";
+    return;
+  }
+
+  strip.innerHTML = STATE.randomTagsPool
+    .map(
+      (tag) =>
+        `<button type="button" class="hash-pill" data-tag-search="${escapeHtml(tag)}">#${escapeHtml(tag)}</button>`
+    )
+    .join("");
 }
 
 function renderAllSections() {
   renderNewBeats();
   renderPopularBeats();
+  renderRandomTagsToolbar();
   renderFilteredAllBeats();
   syncPlayIconsEverywhere();
   requestAnimationFrame(fitHashtagsSingleLine);
 }
 
-function renderHashtagButtons(hashtags, limit = 12) {
-  return hashtags
-    .slice(0, limit)
-    .map((tag) => {
-      const cleanTag = String(tag).toLowerCase();
-      return `<button type="button" class="hash-pill" data-tag-search="${escapeHtml(cleanTag)}">#${escapeHtml(cleanTag)}</button>`;
-    })
-    .join("");
+function renderTagsAndTypesHtml(beat, limit = 10) {
+  const isEn = STATE.lang === "en";
+  const typeSuffix = isEn ? " Type" : " Type";
+  const typeBadges = (beat.types || []).map(
+    (artist) =>
+      `<button type="button" class="type-pill" data-type-search="${escapeHtml(artist)}">${escapeHtml(artist + typeSuffix)}</button>`
+  );
+  const tagBadges = (beat.hashtags || []).map((tag) => {
+    const cleanTag = String(tag).toLowerCase();
+    return `<button type="button" class="hash-pill" data-tag-search="${escapeHtml(cleanTag)}">#${escapeHtml(cleanTag)}</button>`;
+  });
+
+  return [...typeBadges, ...tagBadges].slice(0, limit).join("");
 }
 
 function renderNewBeats() {
@@ -772,7 +1074,7 @@ function createNewBeatCardHtml(beat) {
   const isFav = STATE.favorites.includes(beat.id);
   const isCurrentPlaying = STATE.currentBeatId === beat.id && STATE.isPlaying;
   const metaParts = [beat.genre, beat.bpm ? `${beat.bpm} BPM` : "", beat.key, beat.detune].filter(Boolean);
-  const tagsHtml = renderHashtagButtons(beat.hashtags, 8);
+  const tagsHtml = renderTagsAndTypesHtml(beat, 8);
   const priceRange = getBeatPriceRangeText(beat);
 
   return `
@@ -811,6 +1113,16 @@ function createNewBeatCardHtml(beat) {
             <button
               type="button"
               class="sq-btn"
+              data-action="download-demo"
+              data-beat-id="${beat.id}"
+              title="${escapeHtml(t.downloadDemoBtn || "Скачать демо")}"
+            >
+              <img src="icons/download.png" alt="Demo" class="custom-icon" />
+            </button>
+
+            <button
+              type="button"
+              class="sq-btn"
               data-action="open-info"
               data-beat-id="${beat.id}"
               title="${escapeHtml(t.titleChooseLicense || "Выбрать лицензию")}"
@@ -837,7 +1149,6 @@ function createNewBeatCardHtml(beat) {
     </article>
   `;
 }
-
 function renderPopularBeats() {
   const section = document.getElementById("popularSection");
   const scroller = document.getElementById("popularScroller");
@@ -873,8 +1184,8 @@ function renderPopularBeats() {
         .filter(Boolean)
         .join(" • ");
 
-      const tagsHtml = renderHashtagButtons(beat.hashtags, 8);
-      const priceRange = getBeatPriceRangeText(beat);
+      const tagsHtml = renderTagsAndTypesHtml(beat, 8);
+      const minPriceText = getBeatMinPriceText(beat);
 
       return `
         <article class="pop-card ${rankClass} ${isCurrentPlaying ? "playing" : ""}" data-beat-id="${beat.id}" data-action="open-info">
@@ -924,7 +1235,28 @@ function renderPopularBeats() {
             <div class="pop-specs">${escapeHtml(specs)}</div>
           </div>
 
-          <div class="pop-bottom-price">${escapeHtml(priceRange)}</div>
+          <div class="card-buy-actions-row">
+            <button
+              type="button"
+              class="card-buy-price-btn"
+              data-action="open-info"
+              data-beat-id="${beat.id}"
+              title="${escapeHtml(t.titleChooseLicense || "Выбрать лицензию")}"
+            >
+              <img src="icons/cart.png" alt="Cart" class="custom-icon" />
+              <span>${escapeHtml(minPriceText)}</span>
+            </button>
+
+            <button
+              type="button"
+              class="sq-btn"
+              data-action="download-demo"
+              data-beat-id="${beat.id}"
+              title="${escapeHtml(t.downloadDemoBtn || "Скачать демо")}"
+            >
+              <img src="icons/download.png" alt="Demo" class="custom-icon" />
+            </button>
+          </div>
         </article>
       `;
     })
@@ -962,7 +1294,6 @@ function updatePopularArrowsVisibility() {
   prevBtn.style.display = scroller.scrollLeft > 10 ? "flex" : "none";
   nextBtn.style.display = scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 10 ? "flex" : "none";
 }
-
 function renderFilteredAllBeats() {
   const grid = document.getElementById("allBeatsGrid");
   const heading = document.getElementById("allBeatsHeading");
@@ -973,19 +1304,30 @@ function renderFilteredAllBeats() {
   const t = getLangData();
   heading.textContent = t.allBeatsTitle || "Все биты";
 
+  document.querySelectorAll("[data-cat-layout]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.catLayout === STATE.catalogLayout);
+  });
+
+  grid.className = STATE.catalogLayout === "grid" ? "tracks-grid-cards" : "tracks-list-expanded";
+
   const filtered = STATE.beats.filter((beat) => {
     if (STATE.selectedGenre && beat.genre !== STATE.selectedGenre) return false;
+    if (STATE.selectedType && !(beat.types || []).includes(STATE.selectedType)) return false;
     if (STATE.selectedKey && beat.key !== STATE.selectedKey) return false;
 
     const beatBpm = Number(beat.bpm) || 0;
     if (beatBpm > 0 && (beatBpm < STATE.bpmMin || beatBpm > STATE.bpmMax)) return false;
+
+    const beatDur = Number(beat.durationSec) || 0;
+    if (beatDur > 0 && (beatDur < STATE.durMin || beatDur > STATE.durMax)) return false;
 
     if (STATE.searchQuery) {
       const q = STATE.searchQuery.toLowerCase().replace(/^#/, "");
       const inTitle = beat.title.toLowerCase().includes(q);
       const inGenre = (beat.genre || "").toLowerCase().includes(q);
       const inTags = beat.hashtags.some((tag) => String(tag).toLowerCase().includes(q));
-      if (!inTitle && !inGenre && !inTags) return false;
+      const inTypes = (beat.types || []).some((tp) => String(tp).toLowerCase().includes(q));
+      if (!inTitle && !inGenre && !inTags && !inTypes) return false;
     }
 
     return true;
@@ -1002,17 +1344,24 @@ function renderFilteredAllBeats() {
     countLabel.textContent = (t.catalogCountFormat || "Найдено битов: {count}").replace("{count}", filtered.length);
   }
 
-  // Очередь плеера строго соответствует текущим активным фильтрам
   STATE.queue = filtered.map((b) => b.id);
 
   if (filtered.length === 0) {
     const emptyText = t.emptyCatalog || "По вашему запросу биты не найдены.";
-    grid.innerHTML = `<div style="color: var(--text-sub); padding: 24px 0; text-align: center;">${escapeHtml(emptyText)}</div>`;
+    grid.innerHTML = `<div style="color: var(--text-sub); padding: 24px 0; text-align: center; grid-column: 1 / -1;">${escapeHtml(emptyText)}</div>`;
     if (pagBar) pagBar.innerHTML = "";
     return;
   }
 
-  const perPage = window.innerWidth <= 768 ? 8 : 15;
+  const perPage =
+    STATE.catalogLayout === "grid"
+      ? window.innerWidth <= 768
+        ? 8
+        : 12
+      : window.innerWidth <= 768
+      ? 8
+      : 15;
+
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
   if (STATE.currentPage > totalPages) STATE.currentPage = totalPages;
   if (STATE.currentPage < 1) STATE.currentPage = 1;
@@ -1020,7 +1369,12 @@ function renderFilteredAllBeats() {
   const startIdx = (STATE.currentPage - 1) * perPage;
   const pageItems = filtered.slice(startIdx, startIdx + perPage);
 
-  grid.innerHTML = pageItems.map((beat) => createStandardTrackRowHtml(beat)).join("");
+  if (STATE.catalogLayout === "grid") {
+    grid.innerHTML = pageItems.map((beat) => createCatalogGridCardHtml(beat)).join("");
+  } else {
+    grid.innerHTML = pageItems.map((beat) => createStandardTrackRowHtml(beat)).join("");
+  }
+
   renderPaginationBar(totalPages);
 }
 
@@ -1082,13 +1436,13 @@ function renderPaginationBar(totalPages) {
     });
   });
 }
-
 function createStandardTrackRowHtml(beat) {
   const t = getLangData();
   const isFav = STATE.favorites.includes(beat.id);
   const isCurrentPlaying = STATE.currentBeatId === beat.id && STATE.isPlaying;
-  const metaParts = [beat.genre, beat.bpm ? `${beat.bpm} BPM` : "", beat.key, beat.detune].filter(Boolean);
-  const tagsHtml = renderHashtagButtons(beat.hashtags, 10);
+  const durStr = beat.durationSec > 0 ? formatTime(beat.durationSec) : "";
+  const metaParts = [beat.genre, beat.bpm ? `${beat.bpm} BPM` : "", beat.key, durStr].filter(Boolean);
+  const tagsHtml = renderTagsAndTypesHtml(beat, 10);
   const priceRange = getBeatPriceRangeText(beat);
 
   return `
@@ -1114,16 +1468,18 @@ function createStandardTrackRowHtml(beat) {
         </div>
 
         <div class="row-meta-col">
-          <div class="row-title">${escapeHtml(beat.title)}</div>
+          <div class="row-title-line">
+            <div class="row-title">${escapeHtml(beat.title)}</div>
+          </div>
           <div class="row-sub">${escapeHtml(metaParts.join(" • "))}</div>
         </div>
       </div>
 
-      <div class="row-middle-tags">
-        <div class="row-tags">${tagsHtml}</div>
-      </div>
-
       <div class="row-right-group">
+        <div class="row-middle-tags">
+          <div class="row-tags">${tagsHtml}</div>
+        </div>
+
         <div class="row-price-label">${escapeHtml(priceRange)}</div>
 
         <div class="row-actions">
@@ -1166,20 +1522,104 @@ function createStandardTrackRowHtml(beat) {
   `;
 }
 
+function createCatalogGridCardHtml(beat) {
+  const t = getLangData();
+  const isFav = STATE.favorites.includes(beat.id);
+  const isCurrentPlaying = STATE.currentBeatId === beat.id && STATE.isPlaying;
+  const specs = [beat.bpm ? `${beat.bpm} BPM` : "", beat.key || "", beat.genre || ""].filter(Boolean).join(" • ");
+  const tagsHtml = renderTagsAndTypesHtml(beat, 8);
+  const minPriceText = getBeatMinPriceText(beat);
+
+  return `
+    <article class="cat-grid-card ${isCurrentPlaying ? "playing" : ""}" data-beat-id="${beat.id}" data-action="open-info">
+      <div>
+        <div class="pop-cover-wrap">
+          <img
+            src="${escapeHtml(beat.cover)}"
+            alt="${escapeHtml(beat.title)}"
+            class="pop-cover-img"
+            onerror="handleCoverError(this)"
+          />
+          <div class="pop-overlay-controls">
+            <button
+              type="button"
+              class="pop-fav-fab"
+              data-action="toggle-fav"
+              data-beat-id="${beat.id}"
+              title="${escapeHtml(t.titleAddFav || "В избранное")}"
+            >
+              <img
+                src="${isFav ? "icons/heart-active.png" : "icons/heart.png"}"
+                alt="Favorite"
+                class="custom-icon ${isFav ? "heart-is-active" : ""}"
+              />
+            </button>
+
+            <button
+              type="button"
+              class="spotify-fab"
+              data-action="play-pause"
+              data-beat-id="${beat.id}"
+              title="${escapeHtml(t.titleListen || "Слушать")}"
+            >
+              ${renderEqHtml()}
+              <img
+                src="${isCurrentPlaying ? "icons/pause.png" : "icons/play.png"}"
+                alt="Play"
+                class="custom-icon"
+              />
+            </button>
+          </div>
+        </div>
+
+        <div class="pop-title">${escapeHtml(beat.title)}</div>
+        <div class="hashtags-row">${tagsHtml}</div>
+        <div class="pop-specs">${escapeHtml(specs)}</div>
+      </div>
+
+      <div class="card-buy-actions-row">
+        <button
+          type="button"
+          class="card-buy-price-btn"
+          data-action="open-info"
+          data-beat-id="${beat.id}"
+          title="${escapeHtml(t.titleChooseLicense || "Выбрать лицензию")}"
+        >
+          <img src="icons/cart.png" alt="Cart" class="custom-icon" />
+          <span>${escapeHtml(minPriceText)}</span>
+        </button>
+
+        <button
+          type="button"
+          class="sq-btn"
+          data-action="download-demo"
+          data-beat-id="${beat.id}"
+          title="${escapeHtml(t.downloadDemoBtn || "Скачать демо")}"
+        >
+          <img src="icons/download.png" alt="Demo" class="custom-icon" />
+        </button>
+      </div>
+    </article>
+  `;
+}
+
 function searchByHashtag(tagText) {
-  const searchInp = document.getElementById("searchInput");
-  const clearBtn = document.getElementById("clearSearchBtn");
   const clean = String(tagText).replace(/^#/, "").trim();
-
-  STATE.searchQuery = clean;
+  syncSearchInputs(clean ? `#${clean}` : "");
   STATE.currentPage = 1;
-  if (searchInp) searchInp.value = `#${clean}`;
-  if (clearBtn) clearBtn.style.display = clean ? "flex" : "none";
-
   renderAllSections();
   document.getElementById("allBeatsSection")?.scrollIntoView({ behavior: "smooth" });
 }
 
+function searchByArtistType(artistName) {
+  const clean = String(artistName).trim();
+  STATE.selectedType = clean;
+  const typeSel = document.getElementById("typeFilter");
+  if (typeSel) typeSel.value = clean;
+  STATE.currentPage = 1;
+  renderAllSections();
+  document.getElementById("allBeatsSection")?.scrollIntoView({ behavior: "smooth" });
+}
 function recordRecentlyPlayed(beatId) {
   const id = Number(beatId);
   if (!id) return;
@@ -1208,6 +1648,7 @@ function renderRecentlyPlayed() {
   listEl.innerHTML = recentBeats
     .map((beat) => {
       const isPlayingThis = STATE.currentBeatId === beat.id && STATE.isPlaying;
+      const isFav = STATE.favorites.includes(beat.id);
       const meta = [beat.genre, beat.bpm ? `${beat.bpm} BPM` : "", beat.key].filter(Boolean).join(" • ");
 
       return `
@@ -1228,15 +1669,31 @@ function renderRecentlyPlayed() {
             </div>
           </div>
 
-          <button
-            type="button"
-            class="sq-btn"
-            data-action="open-info"
-            data-beat-id="${beat.id}"
-            title="${escapeHtml(t.titleChooseLicense || "Выбрать лицензию")}"
-          >
-            <img src="icons/cart.png" alt="Cart" class="custom-icon" />
-          </button>
+          <div class="fav-item-btns">
+            <button
+              type="button"
+              class="sq-btn"
+              data-action="open-info"
+              data-beat-id="${beat.id}"
+              title="${escapeHtml(t.titleChooseLicense || "Выбрать лицензию")}"
+            >
+              <img src="icons/cart.png" alt="Cart" class="custom-icon" />
+            </button>
+
+            <button
+              type="button"
+              class="sq-btn ${isFav ? "liked" : ""}"
+              data-action="toggle-fav"
+              data-beat-id="${beat.id}"
+              title="${escapeHtml(t.titleAddFav || "В избранное")}"
+            >
+              <img
+                src="${isFav ? "icons/heart-active.png" : "icons/heart.png"}"
+                alt="Favorite"
+                class="custom-icon ${isFav ? "heart-is-active" : ""}"
+              />
+            </button>
+          </div>
         </div>
       `;
     })
@@ -1247,7 +1704,6 @@ function openFavoritesDrawer() {
   const drawer = document.getElementById("favDrawer");
   if (!drawer) return;
 
-  const leftDrawerOpen = true;
   const rightDrawerOpen = document.body.classList.contains("drawer-open");
   if (window.innerWidth <= 1480 && rightDrawerOpen) {
     closeBeatDrawer();
@@ -1305,7 +1761,7 @@ function renderFavoritesDrawer() {
     alpha: t.favSortAlpha || "По алфавиту",
     bpm: t.favSortBpm || "По BPM"
   };
-  if (sortLabelEl) sortLabelEl.textContent = sortNames[STATE.favSortBy] || sortMapFallback(sortNames);
+  if (sortLabelEl) sortLabelEl.textContent = sortNames[STATE.favSortBy] || sortNames.recent;
 
   document.querySelectorAll("[data-fav-sort]").forEach((btn) => {
     btn.classList.toggle("selected", btn.dataset.favSort === STATE.favSortBy);
@@ -1335,7 +1791,8 @@ function renderFavoritesDrawer() {
       (b) =>
         b.title.toLowerCase().includes(q) ||
         (b.genre || "").toLowerCase().includes(q) ||
-        b.hashtags.some((tag) => String(tag).toLowerCase().includes(q))
+        b.hashtags.some((tag) => String(tag).toLowerCase().includes(q)) ||
+        (b.types || []).some((tp) => String(tp).toLowerCase().includes(q))
     );
   }
 
@@ -1368,15 +1825,27 @@ function renderFavoritesDrawer() {
               </div>
             </div>
 
-            <button
-              type="button"
-              class="sq-btn liked fav-item-remove"
-              data-action="toggle-fav"
-              data-beat-id="${beat.id}"
-              title="${escapeHtml(t.titleRemove || "Удалить из избранного")}"
-            >
-              <img src="icons/heart-active.png" alt="Remove" class="custom-icon heart-is-active" />
-            </button>
+            <div class="fav-item-btns">
+              <button
+                type="button"
+                class="sq-btn"
+                data-action="open-info"
+                data-beat-id="${beat.id}"
+                title="${escapeHtml(t.titleChooseLicense || "Выбрать лицензию")}"
+              >
+                <img src="icons/cart.png" alt="Cart" class="custom-icon" />
+              </button>
+
+              <button
+                type="button"
+                class="sq-btn liked"
+                data-action="toggle-fav"
+                data-beat-id="${beat.id}"
+                title="${escapeHtml(t.titleRemove || "Удалить из избранного")}"
+              >
+                <img src="icons/heart-active.png" alt="Remove" class="custom-icon heart-is-active" />
+              </button>
+            </div>
           </div>
         `;
       })
@@ -1385,11 +1854,6 @@ function renderFavoritesDrawer() {
 
   renderRecentlyPlayed();
 }
-
-function sortMapFallback(map) {
-  return map.recent;
-}
-
 function toggleModal(modalId, onBeforeOpen) {
   const el = document.getElementById(modalId);
   if (!el) return;
@@ -1414,6 +1878,7 @@ function closeModal(modalId) {
 function getSimilarBeats(targetBeat, limit = 3) {
   if (!targetBeat) return [];
   const targetTags = new Set(targetBeat.hashtags.map((t) => String(t).toLowerCase()));
+  const targetTypes = new Set((targetBeat.types || []).map((t) => String(t).toLowerCase()));
 
   return STATE.beats
     .filter((b) => b.id !== targetBeat.id)
@@ -1431,6 +1896,9 @@ function getSimilarBeats(targetBeat, limit = 3) {
       if (candidate.key && targetBeat.key && candidate.key === targetBeat.key) {
         score += 12;
       }
+      (candidate.types || []).forEach((tp) => {
+        if (targetTypes.has(String(tp).toLowerCase())) score += 18;
+      });
       candidate.hashtags.forEach((tag) => {
         if (targetTags.has(String(tag).toLowerCase())) score += 10;
       });
@@ -1446,7 +1914,6 @@ function renderSimilarBeatsInDrawer(beat) {
   const listEl = document.getElementById("similarBeatsList");
   if (!section || !listEl) return;
 
-  const t = getLangData();
   const similar = getSimilarBeats(beat, 3);
 
   if (similar.length === 0) {
@@ -1517,7 +1984,29 @@ function openBeatDrawer(beatId, allowToggle = true) {
   const specs = [beat.genre, beat.bpm ? `${beat.bpm} BPM` : "", beat.key, beat.detune].filter(Boolean);
   document.getElementById("bmSpecs").textContent = specs.join(" • ");
 
-  document.getElementById("bmHashtags").innerHTML = renderHashtagButtons(beat.hashtags, 12);
+  const typesRow = document.getElementById("bmTypesRow");
+  if (typesRow) {
+    if (beat.types && beat.types.length > 0) {
+      typesRow.style.display = "flex";
+      typesRow.innerHTML = beat.types
+        .map(
+          (artist) =>
+            `<button type="button" class="type-pill" data-type-search="${escapeHtml(artist)}">${escapeHtml(artist)} Type</button>`
+        )
+        .join("");
+    } else {
+      typesRow.style.display = "none";
+      typesRow.innerHTML = "";
+    }
+  }
+
+  document.getElementById("bmHashtags").innerHTML = beat.hashtags
+    .slice(0, 12)
+    .map((tag) => {
+      const cleanTag = String(tag).toLowerCase();
+      return `<button type="button" class="hash-pill" data-tag-search="${escapeHtml(cleanTag)}">#${escapeHtml(cleanTag)}</button>`;
+    })
+    .join("");
 
   syncBeatDrawerControls(beat.id);
 
@@ -1576,7 +2065,6 @@ function openBeatDrawer(beatId, allowToggle = true) {
     fitHashtagsSingleLine();
   }, 300);
 }
-
 function closeBeatDrawer() {
   const drawer = document.getElementById("beatDrawer");
   if (!drawer || !drawer.classList.contains("open")) return;
@@ -1628,96 +2116,6 @@ function syncBeatDrawerControls(beatId) {
   if (favText) favText.textContent = isFav ? t.btnInFavorites || "В избранном" : t.toFavBtn || "В избранное";
 }
 
-function renderPriceListContent() {
-  const t = getLangData();
-  const container = document.getElementById("priceListContainer");
-  const compareWrap = document.getElementById("priceComparisonTableWrap");
-  if (!container) return;
-  const tiers = ["MP3", "WAV", "TRACKOUT", "EXCLUSIVE"];
-
-  container.innerHTML = tiers
-    .map((tier) => {
-      const info = (t.licenses && t.licenses[tier]) || { name: tier, desc: "" };
-      const priceStr =
-        tier === "EXCLUSIVE"
-          ? `${STATE.lang === "en" ? "from " : "от "}${formatPrice(CONFIG.defaultPrices[tier])}`
-          : formatPrice(CONFIG.defaultPrices[tier]);
-
-      return `
-        <div class="price-table-row">
-          <div class="price-row-info">
-            <div class="lic-title-text">${escapeHtml(info.name)}</div>
-            <div class="lic-desc-text">${escapeHtml(info.desc)}</div>
-          </div>
-          <div class="price-row-divider"></div>
-          <div class="price-row-value">${escapeHtml(priceStr)}</div>
-        </div>
-      `;
-    })
-    .join("");
-
-  if (compareWrap) {
-    const isEn = STATE.lang === "en";
-    const rows = isEn
-      ? [
-          ["Audio Formats", "MP3 (320 kbps)", "WAV 24-bit + MP3", "Stems + WAV + MP3", "Stems + WAV + MP3"],
-          ["Streaming Limit", "Up to 10,000", "Up to 100,000", "Unlimited", "Unlimited"],
-          ["Commercial Distribution", "✓", "✓", "✓", "✓"],
-          ["Live Shows & Radio", "Non-profit", "✓", "✓", "✓"],
-          ["Music Video Monetization", "1 video", "✓", "✓", "✓"],
-          ["Exclusive Rights (Removed from store)", "—", "—", "—", "✓"],
-          ["Single Intro Producer Tag", "✓", "✓", "✓", "✓"],
-          ["Signed License Agreement (in DM)", "✓", "✓", "✓", "✓"]
-        ]
-      : [
-          ["Форматы файлов", "MP3 (320 kbps)", "WAV 24-bit + MP3", "Stems + WAV + MP3", "Stems + WAV + MP3"],
-          ["Лимит прослушиваний", "До 10 000", "До 100 000", "Безлимит", "Безлимит"],
-          ["Дистрибуция на площадки", "✓", "✓", "✓", "✓"],
-          ["Концерты и радио", "Некоммерч.", "✓", "✓", "✓"],
-          ["Монетизация клипов", "1 клип", "✓", "✓", "✓"],
-          ["Полный выкуп (удаление из каталога)", "—", "—", "—", "✓"],
-          ["Один фирменный войстег в начале", "✓", "✓", "✓", "✓"],
-          ["Именной договор с подписью (в ЛС)", "✓", "✓", "✓", "✓"]
-        ];
-
-    const featureHeader = isEn ? "License Features" : "Параметры тарифа";
-    const renderCell = (val) => {
-      if (val === "✓") return `<span class="cmp-yes">✓</span>`;
-      if (val === "—") return `<span class="cmp-no">—</span>`;
-      return escapeHtml(val);
-    };
-
-    compareWrap.innerHTML = `
-      <table class="compare-table">
-        <thead>
-          <tr>
-            <th>${escapeHtml(featureHeader)}</th>
-            <th>MP3</th>
-            <th class="col-wav">WAV</th>
-            <th>Trackout</th>
-            <th>Exclusive</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${rows
-            .map(
-              (r) => `
-                <tr>
-                  <td>${escapeHtml(r[0])}</td>
-                  <td>${renderCell(r[1])}</td>
-                  <td>${renderCell(r[2])}</td>
-                  <td>${renderCell(r[3])}</td>
-                  <td>${renderCell(r[4])}</td>
-                </tr>
-              `
-            )
-            .join("")}
-        </tbody>
-      </table>
-    `;
-  }
-}
-
 function openDocumentModal(docKey) {
   const t = getLangData();
   const titleMap = {
@@ -1763,7 +2161,16 @@ function toggleFavorite(beatId) {
   if (drawer && Number(drawer.dataset.activeBeatId) === id) syncBeatDrawerControls(id);
 }
 
+function getCartFinalRubAmount() {
+  const subtotalRub = STATE.cart.reduce((sum, item) => sum + Number(item.rubPrice || 0), 0);
+  const discountPercent = STATE.appliedPromo ? STATE.appliedPromo.percent : 0;
+  const discountRub = Math.round((subtotalRub * discountPercent) / 100);
+  return Math.max(0, subtotalRub - discountRub);
+}
+
 function updateHeaderBadges() {
+  const cartBtn = document.getElementById("openCartBtn");
+  const cartTotalEl = document.getElementById("headerCartTotal");
   const cartBadge = document.getElementById("cartCountBadge");
   const favBadge = document.getElementById("favCountBadge");
   const headerHeart = document.getElementById("headerHeartIcon");
@@ -1774,6 +2181,19 @@ function updateHeaderBadges() {
     cartBadge.style.display = STATE.cart.length > 0 ? "flex" : "none";
     cartBadge.textContent = STATE.cart.length;
   }
+
+  if (cartBtn && cartTotalEl) {
+    if (STATE.cart.length > 0) {
+      cartBtn.classList.add("has-items");
+      cartTotalEl.style.display = "inline";
+      cartTotalEl.textContent = formatPrice(getCartFinalRubAmount());
+    } else {
+      cartBtn.classList.remove("has-items");
+      cartTotalEl.style.display = "none";
+      cartTotalEl.textContent = "";
+    }
+  }
+
   if (favBadge) {
     favBadge.style.display = STATE.favorites.length > 0 ? "flex" : "none";
     favBadge.textContent = STATE.favorites.length;
@@ -1788,17 +2208,115 @@ function updateHeaderBadges() {
 }
 
 function toggleCartItem(beatId, tier) {
-  const beat = STATE.beats.find((b) => b.id === Number(beatId));
+  const id = Number(beatId);
+  const beat = STATE.beats.find((b) => b.id === id);
   if (!beat) return;
 
-  const existingIndex = STATE.cart.findIndex((item) => item.beatId === beat.id && item.tier === tier);
-  if (existingIndex !== -1) {
-    STATE.cart.splice(existingIndex, 1);
-  } else {
+  const existingItemsForBeat = STATE.cart.filter((item) => item.beatId === id);
+
+  if (existingItemsForBeat.length === 0) {
     const rubPrice = (beat.prices && beat.prices[tier]) || CONFIG.defaultPrices[tier];
-    STATE.cart.push({ beatId: beat.id, title: beat.title, tier, rubPrice });
+    STATE.cart.push({ beatId: id, title: beat.title, tier, rubPrice });
+    saveCart();
+    return;
   }
-  saveCart();
+
+  openCartConflictModal(beat, tier, existingItemsForBeat);
+}
+
+function openCartConflictModal(beat, newTier, existingItems) {
+  const isEn = STATE.lang === "en";
+  const t = getLangData();
+
+  const titleEl = document.getElementById("cartConflictTitle");
+  const textEl = document.getElementById("cartConflictText");
+  const actionsEl = document.getElementById("cartConflictActions");
+  if (!titleEl || !textEl || !actionsEl) return;
+
+  const getTierName = (tierCode) =>
+    (t.licenses && t.licenses[tierCode] && t.licenses[tierCode].name) || tierCode;
+
+  const newTierLabel = getTierName(newTier);
+  const existingLabels = existingItems.map((i) => getTierName(i.tier)).join(", ");
+  const hasSameTier = existingItems.some((i) => i.tier === newTier);
+
+  titleEl.textContent = isEn ? "Beat is already in your cart" : "Бит уже в корзине";
+
+  if (hasSameTier) {
+    textEl.innerHTML = isEn
+      ? `You already have <strong>${escapeHtml(beat.title)}</strong> with the <strong>${escapeHtml(newTierLabel)}</strong> license in your cart. Do you want to add another copy (e.g. as a gift) or remove it?`
+      : `В корзине уже есть <strong>${escapeHtml(beat.title)}</strong> с тарифом <strong>${escapeHtml(newTierLabel)}</strong>. Добавить ещё один экземпляр (например, в подарок) или убрать из корзины?`;
+  } else {
+    textEl.innerHTML = isEn
+      ? `You already have <strong>${escapeHtml(beat.title)}</strong> (${escapeHtml(existingLabels)}) in your cart. Replace it with <strong>${escapeHtml(newTierLabel)}</strong> or keep both in the cart?`
+      : `В корзине уже выбран <strong>${escapeHtml(beat.title)}</strong> (${escapeHtml(existingLabels)}). Заменить его на <strong>${escapeHtml(newTierLabel)}</strong> или оставить оба тарифа в корзине?`;
+  }
+
+  const rubPrice = (beat.prices && beat.prices[newTier]) || CONFIG.defaultPrices[newTier];
+
+  let buttonsHtml = "";
+
+  if (!hasSameTier) {
+    buttonsHtml += `
+      <button type="button" class="pill-btn bordeaux" id="conflictReplaceBtn">
+        ${escapeHtml(isEn ? `Replace with ${newTierLabel}` : `Заменить на ${newTierLabel}`)}
+      </button>
+    `;
+  }
+
+  buttonsHtml += `
+    <button type="button" class="pill-btn ${hasSameTier ? "bordeaux" : ""}" id="conflictAddMoreBtn">
+      ${escapeHtml(isEn ? `Add another (${newTierLabel})` : `Добавить ещё один (${newTierLabel})`)}
+    </button>
+  `;
+
+  if (hasSameTier) {
+    buttonsHtml += `
+      <button type="button" class="pill-btn" id="conflictRemoveBtn">
+        ${escapeHtml(isEn ? "Remove from cart" : "Убрать из корзины")}
+      </button>
+    `;
+  }
+
+  buttonsHtml += `
+    <button type="button" class="pill-btn" data-close-modal="cartConflictModal">
+      ${escapeHtml(t.cancelBtn || (isEn ? "Cancel" : "Отмена"))}
+    </button>
+  `;
+
+  actionsEl.innerHTML = buttonsHtml;
+
+  const refreshAfterAction = () => {
+    saveCart();
+    closeModal("cartConflictModal");
+    const drawer = document.getElementById("beatDrawer");
+    if (drawer && drawer.classList.contains("open") && Number(drawer.dataset.activeBeatId) === beat.id) {
+      openBeatDrawer(beat.id, false);
+    }
+  };
+
+  document.getElementById("conflictReplaceBtn")?.addEventListener("click", () => {
+    STATE.cart = STATE.cart.filter((item) => item.beatId !== beat.id);
+    STATE.cart.push({ beatId: beat.id, title: beat.title, tier: newTier, rubPrice });
+    refreshAfterAction();
+  });
+
+  document.getElementById("conflictAddMoreBtn")?.addEventListener("click", () => {
+    STATE.cart.push({ beatId: beat.id, title: beat.title, tier: newTier, rubPrice });
+    refreshAfterAction();
+  });
+
+  document.getElementById("conflictRemoveBtn")?.addEventListener("click", () => {
+    const idxToRemove = STATE.cart.findIndex((item) => item.beatId === beat.id && item.tier === newTier);
+    if (idxToRemove !== -1) STATE.cart.splice(idxToRemove, 1);
+    refreshAfterAction();
+  });
+
+  actionsEl.querySelector("[data-close-modal='cartConflictModal']")?.addEventListener("click", () => {
+    closeModal("cartConflictModal");
+  });
+
+  openModal("cartConflictModal");
 }
 
 function removeFromCart(index) {
@@ -1824,6 +2342,7 @@ function applyPromoCode() {
     STATE.appliedPromo = null;
     msgEl.className = "promo-status-msg error";
     msgEl.textContent = t.promoInvalid || "Неверный или неактивный промокод";
+    updateHeaderBadges();
     renderCart();
     return;
   }
@@ -1836,6 +2355,7 @@ function applyPromoCode() {
     STATE.appliedPromo = null;
     msgEl.className = "promo-status-msg error";
     msgEl.textContent = t.promoLimitReached || "Лимит использований этого промокода исчерпан";
+    updateHeaderBadges();
     renderCart();
     return;
   }
@@ -1843,6 +2363,7 @@ function applyPromoCode() {
   STATE.appliedPromo = { code, percent: discountPercent };
   msgEl.className = "promo-status-msg success";
   msgEl.textContent = (t.promoApplied || "Промокод применён! Скидка {percent}%").replace("{percent}", discountPercent);
+  updateHeaderBadges();
   renderCart();
 }
 
@@ -1966,9 +2487,24 @@ function renderCart() {
 function handleCheckout() {
   if (STATE.cart.length === 0) return;
 
+  const subtotalRub = STATE.cart.reduce((sum, item) => sum + Number(item.rubPrice || 0), 0);
+  const discountPercent = STATE.appliedPromo ? STATE.appliedPromo.percent : 0;
+  const discountRub = Math.round((subtotalRub * discountPercent) / 100);
+  const finalRub = Math.max(0, subtotalRub - discountRub);
+
   const pendingOrder = {
     items: STATE.cart,
-    promoUsed: STATE.appliedPromo ? STATE.appliedPromo.code : null
+    promoUsed: STATE.appliedPromo ? STATE.appliedPromo.code : null,
+    discountPercent,
+    subtotalFormatted: formatPrice(subtotalRub),
+    totalFormatted: formatPrice(finalRub),
+    paidAt: new Date().toLocaleString(STATE.lang === "en" ? "en-US" : "ru-RU", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    })
   };
   sessionStorage.setItem("schuur_pending_order", JSON.stringify(pendingOrder));
 
@@ -2156,7 +2692,7 @@ function syncPlayIconsEverywhere() {
     ) {
       btn.classList.toggle("playing", isThisPlaying);
     }
-    const popCard = btn.closest(".pop-card");
+    const popCard = btn.closest(".pop-card, .cat-grid-card");
     if (popCard) popCard.classList.toggle("playing", isThisPlaying);
   });
 }
@@ -2230,12 +2766,39 @@ function syncBpmSliderUI() {
   }
 }
 
+function initDurationBounds() {
+  STATE.durMin = CONFIG.durationBounds.min;
+  STATE.durMax = CONFIG.durationBounds.max;
+  syncDurationSliderUI();
+}
+
+function syncDurationSliderUI() {
+  const minRange = document.getElementById("durMinRange");
+  const maxRange = document.getElementById("durMaxRange");
+  const fill = document.getElementById("durDualRangeFill");
+  const readout = document.getElementById("durRangeReadout");
+
+  if (minRange) minRange.value = STATE.durMin;
+  if (maxRange) maxRange.value = STATE.durMax;
+  if (readout) readout.textContent = `${formatTime(STATE.durMin)} – ${formatTime(STATE.durMax)}`;
+
+  if (fill) {
+    const total = CONFIG.durationBounds.max - CONFIG.durationBounds.min || 1;
+    const leftPct = ((STATE.durMin - CONFIG.durationBounds.min) / total) * 100;
+    const rightPct = 100 - ((STATE.durMax - CONFIG.durationBounds.min) / total) * 100;
+    fill.style.left = `${Math.max(0, leftPct)}%`;
+    fill.style.right = `${Math.max(0, rightPct)}%`;
+  }
+}
+
 function populateFilterDropdowns() {
   const genreSel = document.getElementById("genreFilter");
+  const typeSel = document.getElementById("typeFilter");
   const keySel = document.getElementById("keyFilter");
   if (!genreSel || !keySel) return;
 
   const genres = [...new Set(STATE.beats.map((b) => b.genre).filter(Boolean))].sort();
+  const types = [...new Set(STATE.beats.flatMap((b) => b.types || []).filter(Boolean))].sort();
   const keys = [...new Set(STATE.beats.map((b) => b.key).filter(Boolean))].sort();
 
   genres.forEach((g) => {
@@ -2244,6 +2807,15 @@ function populateFilterDropdowns() {
     opt.textContent = g;
     genreSel.appendChild(opt);
   });
+
+  if (typeSel) {
+    types.forEach((tp) => {
+      const opt = document.createElement("option");
+      opt.value = tp;
+      opt.textContent = `${tp} Type`;
+      typeSel.appendChild(opt);
+    });
+  }
 
   keys.forEach((k) => {
     const opt = document.createElement("option");
@@ -2254,28 +2826,36 @@ function populateFilterDropdowns() {
 }
 
 function resetAllFilters() {
-  STATE.searchQuery = "";
+  syncSearchInputs("");
   STATE.sortBy = "newest";
   STATE.selectedGenre = "";
+  STATE.selectedType = "";
   STATE.selectedKey = "";
   STATE.bpmMin = CONFIG.bpmBounds.min;
   STATE.bpmMax = CONFIG.bpmBounds.max;
+  STATE.durMin = CONFIG.durationBounds.min;
+  STATE.durMax = CONFIG.durationBounds.max;
   STATE.currentPage = 1;
 
-  const searchInp = document.getElementById("searchInput");
-  if (searchInp) searchInp.value = "";
-  const clearBtn = document.getElementById("clearSearchBtn");
-  if (clearBtn) clearBtn.style.display = "none";
   const sortSel = document.getElementById("sortFilter");
   if (sortSel) sortSel.value = "newest";
   const gSel = document.getElementById("genreFilter");
   if (gSel) gSel.value = "";
+  const tSel = document.getElementById("typeFilter");
+  if (tSel) tSel.value = "";
   const kSel = document.getElementById("keyFilter");
   if (kSel) kSel.value = "";
 
   syncBpmSliderUI();
+  syncDurationSliderUI();
   updateHeaderBadges();
   renderAllSections();
+}
+
+function scrollToLicensesSection() {
+  closeBeatDrawer();
+  closeFavoritesDrawer();
+  document.getElementById("licensesSection")?.scrollIntoView({ behavior: "smooth" });
 }
 
 function initEventListeners() {
@@ -2288,6 +2868,13 @@ function initEventListeners() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
+  document.getElementById("navLicensesBtn")?.addEventListener("click", scrollToLicensesSection);
+  document.getElementById("scrollLicensesBtn")?.addEventListener("click", scrollToLicensesSection);
+  document.getElementById("bmScrollLicensesBtn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    scrollToLicensesSection();
+  });
+
   document.getElementById("navCatalogBtn")?.addEventListener("click", () => {
     document.getElementById("allBeatsSection")?.scrollIntoView({ behavior: "smooth" });
   });
@@ -2296,6 +2883,16 @@ function initEventListeners() {
     document.getElementById("faqSection")?.scrollIntoView({ behavior: "smooth" });
   });
 
+  document.getElementById("toggleCompareTableBtn")?.addEventListener("click", () => {
+    const wrap = document.getElementById("showcaseCompareWrap");
+    const chev = document.getElementById("compareChevron");
+    if (!wrap) return;
+    const isHidden = wrap.style.display === "none";
+    wrap.style.display = isHidden ? "block" : "none";
+    chev?.classList.toggle("open", isHidden);
+  });
+
+  // Компактный поиск в шапке Spotify
   const siteHeader = document.getElementById("siteHeader");
   const searchInput = document.getElementById("searchInput");
   const clearSearchBtn = document.getElementById("clearSearchBtn");
@@ -2312,18 +2909,61 @@ function initEventListeners() {
   });
 
   searchInput?.addEventListener("input", () => {
-    STATE.searchQuery = searchInput.value.trim();
+    syncSearchInputs(searchInput.value.trim());
     STATE.currentPage = 1;
-    if (clearSearchBtn) clearSearchBtn.style.display = STATE.searchQuery ? "flex" : "none";
     renderAllSections();
   });
 
   clearSearchBtn?.addEventListener("click", () => {
-    if (searchInput) searchInput.value = "";
-    STATE.searchQuery = "";
+    syncSearchInputs("");
     STATE.currentPage = 1;
-    clearSearchBtn.style.display = "none";
     renderAllSections();
+  });
+
+  // Панель случайных тегов, мини-поиск и переключатель вида над каталогом
+  document.getElementById("refreshRandomTagsBtn")?.addEventListener("click", () => {
+    refreshRandomTagsPool(true);
+  });
+
+  const catMiniBox = document.getElementById("catalogMiniSearchBox");
+  const catMiniInput = document.getElementById("catalogMiniSearchInput");
+  const catMiniClear = document.getElementById("catalogMiniClearBtn");
+
+  document.getElementById("catalogMiniSearchBtn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const expanded = catMiniBox?.classList.toggle("expanded");
+    if (expanded) {
+      catMiniInput?.focus();
+    } else {
+      syncSearchInputs("");
+      STATE.currentPage = 1;
+      renderAllSections();
+    }
+  });
+
+  catMiniInput?.addEventListener("input", () => {
+    syncSearchInputs(catMiniInput.value.trim());
+    STATE.currentPage = 1;
+    renderAllSections();
+  });
+
+  catMiniClear?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    syncSearchInputs("");
+    STATE.currentPage = 1;
+    renderAllSections();
+    catMiniInput?.focus();
+  });
+
+  document.querySelectorAll("[data-cat-layout]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      STATE.catalogLayout = btn.dataset.catLayout;
+      localStorage.setItem("schuur_cat_layout", STATE.catalogLayout);
+      STATE.currentPage = 1;
+      renderFilteredAllBeats();
+      syncPlayIconsEverywhere();
+      requestAnimationFrame(fitHashtagsSingleLine);
+    });
   });
 
   document.getElementById("openCartBtn")?.addEventListener("click", () => {
@@ -2333,13 +2973,6 @@ function initEventListeners() {
     toggleFavoritesDrawer();
   });
   document.getElementById("closeFavDrawerBtn")?.addEventListener("click", closeFavoritesDrawer);
-  document.getElementById("openPriceModalBtn")?.addEventListener("click", () => {
-    toggleModal("priceModal", renderPriceListContent);
-  });
-  document.getElementById("bmOpenPriceTableBtn")?.addEventListener("click", (e) => {
-    e.stopPropagation();
-    toggleModal("priceModal", renderPriceListContent);
-  });
 
   document.getElementById("clearRecentPlayedBtn")?.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -2436,11 +3069,19 @@ function initEventListeners() {
     e.stopPropagation();
     langDropdownMenu?.classList.toggle("open");
   });
+
   document.addEventListener("click", (e) => {
     const tagBtn = e.target.closest("[data-tag-search]");
     if (tagBtn) {
       e.stopPropagation();
       searchByHashtag(tagBtn.dataset.tagSearch);
+      return;
+    }
+
+    const typeBtn = e.target.closest("[data-type-search]");
+    if (typeBtn) {
+      e.stopPropagation();
+      searchByArtistType(typeBtn.dataset.typeSearch);
       return;
     }
 
@@ -2514,12 +3155,18 @@ function initEventListeners() {
     STATE.currentPage = 1;
     renderAllSections();
   });
+  document.getElementById("typeFilter")?.addEventListener("change", (e) => {
+    STATE.selectedType = e.target.value;
+    STATE.currentPage = 1;
+    renderAllSections();
+  });
   document.getElementById("keyFilter")?.addEventListener("change", (e) => {
     STATE.selectedKey = e.target.value;
     STATE.currentPage = 1;
     renderAllSections();
   });
 
+  // Двойной ползунок BPM
   const bpmMinRange = document.getElementById("bpmMinRange");
   const bpmMaxRange = document.getElementById("bpmMaxRange");
   const bpmMinInput = document.getElementById("bpmMinInput");
@@ -2559,11 +3206,30 @@ function initEventListeners() {
     renderAllSections();
   });
 
+  // Двойной ползунок длительности трека (Duration)
+  const durMinRange = document.getElementById("durMinRange");
+  const durMaxRange = document.getElementById("durMaxRange");
+
+  durMinRange?.addEventListener("input", () => {
+    const val = Math.min(Number(durMinRange.value), STATE.durMax);
+    STATE.durMin = val;
+    STATE.currentPage = 1;
+    syncDurationSliderUI();
+    renderAllSections();
+  });
+
+  durMaxRange?.addEventListener("input", () => {
+    const val = Math.max(Number(durMaxRange.value), STATE.durMin);
+    STATE.durMax = val;
+    STATE.currentPage = 1;
+    syncDurationSliderUI();
+    renderAllSections();
+  });
   document.getElementById("randomBeatBtn")?.addEventListener("click", playRandomBeatFromCatalog);
   document.getElementById("resetFiltersBtn")?.addEventListener("click", resetAllFilters);
 
   document.querySelector(".main-wrap")?.addEventListener("click", (e) => {
-    if (e.target.closest("[data-tag-search]")) return;
+    if (e.target.closest("[data-tag-search]") || e.target.closest("[data-type-search]")) return;
     const actionBtn = e.target.closest("[data-action]");
     if (!actionBtn) return;
 
@@ -2622,9 +3288,7 @@ function initEventListeners() {
   document.getElementById("footerCartLink")?.addEventListener("click", () => {
     toggleModal("cartModal", renderCart);
   });
-  document.getElementById("footerPriceLink")?.addEventListener("click", () => {
-    toggleModal("priceModal", renderPriceListContent);
-  });
+  document.getElementById("footerPriceLink")?.addEventListener("click", scrollToLicensesSection);
 
   document.querySelectorAll("[data-open-doc]").forEach((link) => {
     link.addEventListener("click", () => openDocumentModal(link.dataset.openDoc));

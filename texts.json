@@ -4,15 +4,17 @@
     "currencySymbol": "₽",
     "rateMultiplier": 1,
     "roundTo5": false,
+    "navLicenses": "Лицензии",
     "navCatalog": "Каталог",
     "navFaq": "Частые вопросы",
     "searchPlaceholder": "Что хочешь найти?",
+    "catalogSearchPlaceholder": "Поиск по битам, тегам, артистам...",
     "titleHome": "На главную",
     "titleVoiceSearch": "Голосовой поиск",
     "titleClear": "Очистить",
     "titleCart": "Корзина",
     "titleFavorites": "Избранное",
-    "titlePriceList": "Прайс-лист и лицензии",
+    "titlePriceList": "Лицензии и тарифы",
     "titleLanguage": "Выбрать язык",
     "titleTgChannel": "Telegram-канал @prodschuur",
     "titleEmail": "Почта prodschuur@gmail.com",
@@ -36,6 +38,9 @@
     "titleRandomBeat": "Включить случайный бит",
     "newBeatsTitle": "Новые биты",
     "popularTitle": "Популярное",
+    "licensesSectionTitle": "Лицензии и тарифы",
+    "compareLicensesBtn": "Сравнить все лицензии",
+    "viewLicenseBtn": "Посмотреть лицензию",
     "allBeatsTitle": "Все биты",
     "faqTitle": "Частые вопросы",
     "sectionFavorites": "Избранное",
@@ -56,14 +61,18 @@
     "filtersTitle": "Фильтры",
     "filterSortLabel": "Сортировка",
     "filterGenreLabel": "Жанр",
+    "filterTypeLabel": "Тайп / Артист",
     "filterKeyLabel": "Тональность",
     "sortNewest": "Сначала новые",
     "sortOldest": "Сначала старые",
     "sortBpmAsc": "BPM: по возрастанию",
     "sortBpmDesc": "BPM: по убыванию",
     "allGenres": "Все жанры",
+    "allTypes": "Все артисты",
     "allKeys": "Все тональности",
     "bpmPlaceholder": "BPM",
+    "durationFilterLabel": "Длительность",
+    "refreshTagsBtn": "Обновить",
     "randomBeatBtn": "Случайный бит",
     "resetBtn": "Сбросить",
     "catalogCountFormat": "Найдено битов: {count}",
@@ -85,7 +94,6 @@
     "btnBuyNow": "Купить",
     "btnInCart": "В корзине",
     "afterPayNotice": "<strong>После оплаты:</strong> на почту придет чек с названием бита и лицензии, а сайт откроет страницу с прямыми контактами (Telegram и Email) для получения файлов. Фирменный войстег в начале бита сохраняется во всех лицензиях. Кроме самих аудиофайлов выдаётся именной лицензионный договор с подписью со стороны продюсера — он оформляется лично в ЛС с указанием псевдонима артиста.",
-    "priceModalTitle": "Прайс-лист и сравнение лицензий",
     "demoModalTitle": "Условия скачивания демо",
     "demoRulesHtml": "<ul><li><strong>Обязательный кредит:</strong> при публикации трека на любых площадках необходимо указывать автора — <strong>Prod. by schuur</strong>.</li><li><strong>Запрет коммерции:</strong> бесплатная демо-версия предназначена только для ознакомления и записи демо. Загрузка на Spotify, Apple Music, Яндекс Музыку и монетизация запрещены без покупки лицензии.</li></ul>",
     "demoAgreeLabel": "Я ознакомился с правилами и обязуюсь указывать автора",
@@ -138,20 +146,50 @@
     "licenses": {
       "MP3": {
         "name": "MP3 Лизинг",
-        "desc": "Аренда • MP3 (320 kbps) • До 10 000 стримов"
+        "desc": "Аренда • MP3 (320 kbps) • До 10 000 стримов",
+        "features": [
+          "Файл MP3 (320 kbps)",
+          "До 10 000 прослушиваний",
+          "Монетизация 1 клипа",
+          "Именной договор с подписью в ЛС"
+        ]
       },
       "WAV": {
         "name": "WAV Лизинг",
-        "desc": "Аренда • WAV (24-bit) + MP3 • До 100 000 стримов"
+        "desc": "Аренда • WAV (24-bit) + MP3 • До 100 000 стримов",
+        "features": [
+          "Файлы WAV 24-bit + MP3",
+          "До 100 000 прослушиваний",
+          "Концерты, радио и клипы",
+          "Именной договор с подписью в ЛС"
+        ]
       },
       "TRACKOUT": {
         "name": "Trackout Лизинг",
-        "desc": "Аренда • Дорожки (Stems) + WAV + MP3 • Безлимит стримов"
+        "desc": "Аренда • Дорожки (Stems) + WAV + MP3 • Безлимит стримов",
+        "features": [
+          "Все дорожки (Stems) + WAV + MP3",
+          "Безлимит прослушиваний",
+          "Безлимит клипов и выступлений",
+          "Именной договор с подписью в ЛС"
+        ]
       },
       "EXCLUSIVE": {
         "name": "Эксклюзив",
-        "desc": "Полный выкуп бита • Все права • Бит снимается с продажи"
+        "desc": "Полный выкуп бита • Все права • Бит снимается с продажи",
+        "features": [
+          "Полный выкуп всех прав",
+          "Бит снимается с продажи",
+          "Все дорожки (Stems) + WAV + MP3",
+          "Личный договор с подписью"
+        ]
       }
+    },
+    "licenseFullRules": {
+      "MP3": "<p><strong>MP3 Лизинг (500 ₽)</strong> — неисключительная лицензия для старта и релиза трека на цифровых площадках.</p><h4>Что вы получаете:</h4><p>• Качественный аудиофайл <strong>MP3 (320 kbps)</strong> без периодических демо-тегов (сохраняется один фирменный войстег в самом начале бита).<br>• Именной лицензионный договор с правами и подписью со стороны продюсера — оформляется лично в ЛС с указанием псевдонима артиста после оплаты.</p><h4>Условия использования:</h4><p>• Дистрибуция на все стриминговые площадки (Яндекс Музыка, VK Музыка, Spotify, Apple Music и др.) с лимитом до <strong>10 000 прослушиваний</strong>.<br>• Коммерческое использование в 1 музыкальном клипе.<br>• Некоммерческие выступления.<br>• Обязательное указание автора: <strong>Prod. by schuur</strong>.</p>",
+      "WAV": "<p><strong>WAV Лизинг (2 000 ₽)</strong> — оптимальный стандарт для артистов, планирующих качественное сведение вокала и активное продвижение релиза.</p><h4>Что вы получаете:</h4><p>• Несжатый студийный файл <strong>WAV (24-bit / 44.1 kHz)</strong> + <strong>MP3 (320 kbps)</strong> (сохраняется один фирменный войстег в начале бита).<br>• Именной лицензионный договор с правами и подписью со стороны продюсера — оформляется лично в ЛС с указанием псевдонима артиста после оплаты.</p><h4>Условия использования:</h4><p>• Дистрибуция на все стриминговые платформы с лимитом до <strong>100 000 прослушиваний</strong>.<br>• Коммерческие выступления (концерты, клубы) и ротация на радио.<br>• Монетизация музыкальных клипов и контента.<br>• Обязательное указание автора: <strong>Prod. by schuur</strong>.</p>",
+      "TRACKOUT": "<p><strong>Trackout Лизинг (4 000 ₽)</strong> — профессиональный тариф для глубокого студийного сведения и масштабных релизов без ограничений по стримам.</p><h4>Что вы получаете:</h4><p>• Полный архив с раздельными дорожками каждого инструмента (<strong>Stems WAV 24-bit</strong>) + общий <strong>WAV</strong> + <strong>MP3</strong> (сохраняется один фирменный войстег в начале бита).<br>• Именной лицензионный договор с правами и подписью со стороны продюсера — оформляется лично в ЛС с указанием псевдонима артиста после оплаты.</p><h4>Условия использования:</h4><p>• <strong>Безлимитное</strong> количество прослушиваний на всех площадках.<br>• <strong>Безлимитное</strong> количество видеоклипов, концертов и радиоэфиров.<br>• Возможность полноценной звукорежиссёрской работы с каждым инструментом бита.<br>• Обязательное указание автора: <strong>Prod. by schuur</strong>.</p>",
+      "EXCLUSIVE": "<p><strong>Эксклюзив (от 10 000 ₽)</strong> — полный выкуп исключительных прав на инструментал с навсегда закрытой продажей для других артистов.</p><h4>Что вы получаете:</h4><p>• Полный комплект исходников: <strong>Stems (WAV 24-bit) + WAV + MP3</strong> (сохраняется один фирменный войстег в начале бита).<br>• Индивидуальный договор о передаче исключительных прав с подписью продюсера, оформляемый лично в ЛС с указанием псевдонима артиста после оплаты.</p><h4>Условия использования:</h4><p>• Бит <strong>навсегда снимается с продажи</strong> на сайте и во всех соцсетях продюсера.<br>• Полный безлимит на стриминг, радио, ТВ, концерты, синхронизацию и монетизацию.<br>• Обязательное сохранение авторства: <strong>Prod. by schuur</strong>.</p>"
     },
     "documents": {
       "offer": "<p>Настоящий документ является официальным предложением самозанятого (плательщика НПД) <strong>[ВПИШИ СВОИ ФИО]</strong> (ИНН: <strong>[ВПИШИ СВОЙ ИНН]</strong>), именуемого далее «Правообладатель», заключить лицензионный договор на условиях выбранного тарифа на сайте <strong>schuur-store</strong>.</p><h4>1. Предмет договора</h4><p>Правообладатель предоставляет Покупателю простую (неисключительную) или исключительную лицензию на использование выбранного музыкального бита в объеме, указанном в описании тарифа на сайте.</p><h4>2. Порядок оплаты и передачи файлов</h4><p>После подтверждения оплаты сайт открывает Покупателю прямые контакты Правообладателя (Telegram и Email) для передачи электронного чека и творческого псевдонима артиста, после чего Правообладатель отправляет аудиофайлы выбранного тарифа (с сохранением одного фирменного войстега в начале бита) и именной лицензионный договор с подписью со стороны Правообладателя в течение 24 часов.</p><h4>3. Контакты</h4><p>E-mail: prodschuur@gmail.com | Telegram-канал: @prodschuur</p>",
@@ -164,15 +202,17 @@
     "currencySymbol": "$",
     "rateMultiplier": 0.014,
     "roundTo5": true,
+    "navLicenses": "Licenses",
     "navCatalog": "Catalog",
     "navFaq": "FAQ",
     "searchPlaceholder": "What do you want to find?",
+    "catalogSearchPlaceholder": "Search beats, tags, artists...",
     "titleHome": "Home",
     "titleVoiceSearch": "Voice Search",
     "titleClear": "Clear",
     "titleCart": "Cart",
     "titleFavorites": "Favorites",
-    "titlePriceList": "Price List & Licenses",
+    "titlePriceList": "Licenses & Pricing",
     "titleLanguage": "Choose Language",
     "titleTgChannel": "Telegram Channel @prodschuur",
     "titleEmail": "Email prodschuur@gmail.com",
@@ -196,6 +236,9 @@
     "titleRandomBeat": "Play Random Beat",
     "newBeatsTitle": "New Beats",
     "popularTitle": "Popular",
+    "licensesSectionTitle": "Licenses & Pricing",
+    "compareLicensesBtn": "Compare All Licenses",
+    "viewLicenseBtn": "View License",
     "allBeatsTitle": "All Beats",
     "faqTitle": "Frequently Asked Questions",
     "sectionFavorites": "Favorites",
@@ -216,14 +259,18 @@
     "filtersTitle": "Filters",
     "filterSortLabel": "Sort by",
     "filterGenreLabel": "Genre",
+    "filterTypeLabel": "Type / Artist",
     "filterKeyLabel": "Key",
     "sortNewest": "Newest first",
     "sortOldest": "Oldest first",
     "sortBpmAsc": "BPM: low to high",
     "sortBpmDesc": "BPM: high to low",
     "allGenres": "All Genres",
+    "allTypes": "All Artists",
     "allKeys": "All Keys",
     "bpmPlaceholder": "BPM",
+    "durationFilterLabel": "Duration",
+    "refreshTagsBtn": "Refresh",
     "randomBeatBtn": "Random Beat",
     "resetBtn": "Reset",
     "catalogCountFormat": "Beats found: {count}",
@@ -245,7 +292,6 @@
     "btnBuyNow": "Buy",
     "btnInCart": "In Cart",
     "afterPayNotice": "<strong>After payment:</strong> you will receive an email receipt with the beat and license name, and the site will reveal direct contacts (Email & Telegram) to receive your files. A single producer tag at the intro remains in all licenses. In addition to the audio files, you will receive a personalized license agreement signed by the producer, issued directly in DMs with your artist stage name.",
-    "priceModalTitle": "Price List & License Comparison",
     "demoModalTitle": "Demo Download Terms",
     "demoRulesHtml": "<ul><li><strong>Mandatory Credit:</strong> you must credit <strong>Prod. by schuur</strong> when uploading your demo anywhere.</li><li><strong>Non-Commercial Use Only:</strong> free demo is strictly for evaluation and recording demos. Uploading to Spotify, Apple Music, or monetizing without a license is prohibited.</li></ul>",
     "demoAgreeLabel": "I agree to the terms and will credit the producer",
@@ -298,20 +344,50 @@
     "licenses": {
       "MP3": {
         "name": "MP3 Lease",
-        "desc": "Lease • MP3 (320 kbps) • Up to 10,000 streams"
+        "desc": "Lease • MP3 (320 kbps) • Up to 10,000 streams",
+        "features": [
+          "MP3 (320 kbps) file",
+          "Up to 10,000 streams",
+          "1 music video monetization",
+          "Signed agreement issued in DM"
+        ]
       },
       "WAV": {
         "name": "WAV Lease",
-        "desc": "Lease • WAV (24-bit) + MP3 • Up to 100,000 streams"
+        "desc": "Lease • WAV (24-bit) + MP3 • Up to 100,000 streams",
+        "features": [
+          "WAV 24-bit + MP3 files",
+          "Up to 100,000 streams",
+          "Live shows, radio & videos",
+          "Signed agreement issued in DM"
+        ]
       },
       "TRACKOUT": {
         "name": "Trackout Lease",
-        "desc": "Lease • Track Stems + WAV + MP3 • Unlimited streams"
+        "desc": "Lease • Track Stems + WAV + MP3 • Unlimited streams",
+        "features": [
+          "Full Stems + WAV + MP3",
+          "Unlimited streams",
+          "Unlimited videos & live shows",
+          "Signed agreement issued in DM"
+        ]
       },
       "EXCLUSIVE": {
         "name": "Exclusive Rights",
-        "desc": "Full buyout • All rights • Beat removed from store"
+        "desc": "Full buyout • All rights • Beat removed from store",
+        "features": [
+          "Full buyout of all rights",
+          "Beat removed from store",
+          "Full Stems + WAV + MP3",
+          "Personal contract with signature"
+        ]
       }
+    },
+    "licenseFullRules": {
+      "MP3": "<p><strong>MP3 Lease</strong> — non-exclusive license for independent releases across digital streaming platforms.</p><h4>What you receive:</h4><p>• High-quality <strong>MP3 (320 kbps)</strong> file with repeating demo tags removed (a single signature producer tag at the intro remains).<br>• Personalized license agreement signed by the producer, issued directly in DMs with your artist stage name after payment.</p><h4>Usage terms:</h4><p>• Distribution on Spotify, Apple Music, YouTube, etc. up to <strong>10,000 streams</strong>.<br>• Commercial monetization for 1 music video.<br>• Mandatory producer credit: <strong>Prod. by schuur</strong>.</p>",
+      "WAV": "<p><strong>WAV Lease</strong> — industry standard for vocal mixing and active release promotion.</p><h4>What you receive:</h4><p>• Uncompressed <strong>WAV (24-bit / 44.1 kHz)</strong> + <strong>MP3 (320 kbps)</strong> files (single intro producer tag preserved).<br>• Personalized license agreement signed by the producer, issued directly in DMs with your artist stage name after payment.</p><h4>Usage terms:</h4><p>• Distribution across all streaming platforms up to <strong>100,000 streams</strong>.<br>• Commercial live performances, radio rotation, and music video monetization.<br>• Mandatory producer credit: <strong>Prod. by schuur</strong>.</p>",
+      "TRACKOUT": "<p><strong>Trackout Lease</strong> — professional tier for full multi-track vocal mixing and unlimited streaming.</p><h4>What you receive:</h4><p>• Full multi-track archive (<strong>Stems WAV 24-bit</strong>) + stereo <strong>WAV</strong> + <strong>MP3</strong> (single intro producer tag preserved).<br>• Personalized license agreement signed by the producer, issued directly in DMs with your artist stage name after payment.</p><h4>Usage terms:</h4><p>• <strong>Unlimited</strong> streams across all digital platforms.<br>• <strong>Unlimited</strong> music videos, live shows, and broadcasts.<br>• Mandatory producer credit: <strong>Prod. by schuur</strong>.</p>",
+      "EXCLUSIVE": "<p><strong>Exclusive Rights</strong> — complete buyout of exclusive rights; the beat is permanently removed from the store.</p><h4>What you receive:</h4><p>• Complete source package: <strong>Stems (WAV 24-bit) + WAV + MP3</strong> (single intro producer tag preserved).<br>• Exclusive rights agreement signed by the producer, issued directly in DMs with your artist stage name after payment.</p><h4>Usage terms:</h4><p>• Beat is <strong>permanently removed</strong> from sale.<br>• Unlimited commercial rights across all media.<br>• Mandatory producer credit: <strong>Prod. by schuur</strong>.</p>"
     },
     "documents": {
       "offer": "<p>This document is an official public offer of <strong>schuur-store</strong> to conclude a license agreement under the selected tariff.</p><h4>1. Subject</h4><p>The Licensor grants the Buyer a non-exclusive or exclusive license to use the selected musical beat according to the chosen tier.</p><h4>2. Delivery</h4><p>After payment confirmation, the site provides direct Email and Telegram contacts to send your receipt and artist stage name to receive your audio files and personalized signed license agreement within 24 hours.</p>",

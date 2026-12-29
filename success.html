@@ -7,6 +7,7 @@
   <link rel="icon" type="image/png" href="covers/favicon.png" />
   <style>
     :root {
+      color-scheme: dark;
       --bg-base: #000000;
       --bg-surface: #121212;
       --bg-card: #181818;
@@ -49,37 +50,26 @@
       text-align: center;
     }
 
-    .brand-top {
-      display: inline-flex;
-      justify-content: center;
-      margin-bottom: 18px;
-    }
-
-    .brand-top img {
-      height: 44px;
-      width: auto;
-      object-fit: contain;
-    }
-
-    .check-circle {
-      width: 64px;
-      height: 64px;
-      border-radius: 50%;
-      background: rgba(74, 222, 128, 0.14);
-      border: 1px solid rgba(74, 222, 128, 0.45);
-      color: #4ade80;
-      font-size: 28px;
-      font-weight: 800;
+    .brand-hero {
       display: flex;
-      align-items: center;
       justify-content: center;
-      margin: 0 auto 16px;
+      align-items: center;
+      margin: 0 auto 20px;
+    }
+
+    .brand-hero img {
+      height: 96px;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+      display: block;
     }
 
     h1 {
       font-size: 24px;
       font-weight: 800;
       margin-bottom: 8px;
+      color: #4ade80;
     }
 
     .subtitle {
@@ -92,9 +82,17 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 14px 16px;
+      padding: 16px 18px;
       margin-bottom: 18px;
       text-align: left;
+    }
+
+    .order-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
     }
 
     .order-box-title {
@@ -103,23 +101,56 @@
       text-transform: uppercase;
       letter-spacing: 0.4px;
       color: var(--text-sub);
-      margin-bottom: 8px;
+    }
+
+    .order-date-badge {
+      font-size: 11.5px;
+      color: var(--text-sub);
+      font-variant-numeric: tabular-nums;
     }
 
     .order-item-line {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 13.5px;
-      padding: 6px 0;
+      font-size: 14px;
+      padding: 7px 0;
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       gap: 10px;
     }
 
-    .order-item-line:last-child {
-      border-bottom: none;
+    .order-total-block {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #303030;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
 
+    .order-promo-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      color: #4ade80;
+      font-weight: 600;
+    }
+
+    .order-paid-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 17px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .order-paid-amount {
+      color: #4ade80;
+      font-size: 19px;
+      font-variant-numeric: tabular-nums;
+    }
     .contract-note {
       background: var(--accent-soft);
       border: 1px solid rgba(190, 34, 62, 0.45);
@@ -141,6 +172,9 @@
     @media (max-width: 520px) {
       .contact-buttons-grid {
         grid-template-columns: 1fr;
+      }
+      .brand-hero img {
+        height: 78px;
       }
     }
 
@@ -229,24 +263,27 @@
 </head>
 <body>
   <div class="success-card">
-    <a href="index.html" class="brand-top">
+    <a href="index.html" class="brand-hero">
       <img src="covers/logo.png" alt="schuur-store" />
     </a>
 
-    <div class="check-circle">✓</div>
     <h1 id="pageHeading">Оплата прошла успешно!</h1>
     <p class="subtitle" id="pageSubtitle">
       Спасибо за покупку в <strong>schuur-store</strong>. Выберите удобный способ связи, чтобы получить файлы и именной договор.
     </p>
 
     <div class="order-box" id="orderSummaryBox" style="display: none;">
-      <div class="order-box-title" id="orderBoxTitle">Ваш заказ</div>
+      <div class="order-box-header">
+        <span class="order-box-title" id="orderBoxTitle">Ваш заказ</span>
+        <span class="order-date-badge" id="orderDateBadge"></span>
+      </div>
       <div id="orderItemsContainer"></div>
+      <div class="order-total-block" id="orderTotalBlock"></div>
     </div>
 
     <div class="contract-note" id="contractNote">
       <strong>Как получить файлы и договор:</strong><br />
-      Напишите в <strong>Telegram</strong> или на <strong>Email</strong>, прикрепите чек об оплате и укажите ваш <strong>творческий псевдоним</strong> — я отправлю аудиофайлы выбранной лицензии и оформлю именной лицензионный договор с моей подписью (обычно в течение 15–30 минут).
+      Напишите в <strong>Telegram</strong> или на <strong>Email</strong>, прикрепите чек (или скриншот этой страницы) и укажите ваш <strong>творческий псевдоним</strong> — я отправлю аудиофайлы выбранной лицензии и оформлю именной лицензионный договор с моей подписью (обычно в течение 15–30 минут).
     </div>
 
     <div class="contact-buttons-grid">
@@ -286,21 +323,18 @@
           "Thank you for your purchase at <strong>schuur-store</strong>. Choose a convenient contact method below to receive your files and signed license agreement.";
         document.getElementById("orderBoxTitle").textContent = "Your Order";
         document.getElementById("contractNote").innerHTML =
-          "<strong>How to get your files & signed contract:</strong><br>Message via <strong>Telegram</strong> or <strong>Email</strong>, attach your payment receipt, and include your <strong>artist stage name</strong> — I will send your licensed audio files and a personalized license agreement signed by the producer (usually within 15–30 minutes).";
+          "<strong>How to get your files & signed contract:</strong><br>Message via <strong>Telegram</strong> or <strong>Email</strong>, attach your payment receipt (or a screenshot of this page), and include your <strong>artist stage name</strong> — I will send your licensed audio files and a personalized license agreement signed by the producer (usually within 15–30 minutes).";
         document.getElementById("tgBtnLabel").textContent = "Message on Telegram (@schu_ur)";
         document.getElementById("emailBtnLabel").textContent = "Send via Email";
         document.getElementById("copyEmailBtn").textContent = "Copy Email";
         document.getElementById("backHomeLink").textContent = "← Back to Catalog";
       }
 
-      let orderItems = [];
+      let pending = null;
       try {
         const pendingRaw = sessionStorage.getItem("schuur_pending_order");
         if (pendingRaw) {
-          const pending = JSON.parse(pendingRaw);
-          if (Array.isArray(pending.items)) {
-            orderItems = pending.items;
-          }
+          pending = JSON.parse(pendingRaw);
 
           if (pending.promoUsed) {
             const uses = JSON.parse(localStorage.getItem("schuur_promo_uses") || "{}");
@@ -317,27 +351,62 @@
 
       const orderBox = document.getElementById("orderSummaryBox");
       const itemsContainer = document.getElementById("orderItemsContainer");
+      const totalBlock = document.getElementById("orderTotalBlock");
+      const dateBadge = document.getElementById("orderDateBadge");
 
       let orderLinesText = "";
-      if (orderItems.length > 0 && orderBox && itemsContainer) {
+      let totalSummaryForMsg = "";
+
+      if (pending && Array.isArray(pending.items) && pending.items.length > 0 && orderBox && itemsContainer) {
         orderBox.style.display = "block";
-        itemsContainer.innerHTML = orderItems
+        if (dateBadge && pending.paidAt) {
+          dateBadge.textContent = pending.paidAt;
+        }
+
+        itemsContainer.innerHTML = pending.items
           .map(
             (item) => `
               <div class="order-item-line">
                 <strong>${escapeText(item.title)}</strong>
-                <span style="color: #a7a7a7;">${escapeText(item.tier)}</span>
+                <span style="color: #a7a7a7; font-weight: 700;">${escapeText(item.tier)}</span>
               </div>
             `
           )
           .join("");
 
-        orderLinesText = orderItems.map((i) => `• ${i.title} (${i.tier})`).join("\n");
+        let totalHtml = "";
+        if (pending.promoUsed && pending.discountPercent > 0) {
+          const promoLabel = isEn
+            ? `Promo code ${escapeText(pending.promoUsed)} (-${pending.discountPercent}%)`
+            : `Промокод ${escapeText(pending.promoUsed)} (-${pending.discountPercent}%)`;
+          totalHtml += `
+            <div class="order-promo-line">
+              <span>${promoLabel}</span>
+              <span>${escapeText(pending.subtotalFormatted || "")} → ${escapeText(pending.totalFormatted || "")}</span>
+            </div>
+          `;
+        }
+
+        if (pending.totalFormatted) {
+          const paidLabel = isEn ? "Total Paid:" : "Оплачено:";
+          totalHtml += `
+            <div class="order-paid-line">
+              <span>${paidLabel}</span>
+              <span class="order-paid-amount">${escapeText(pending.totalFormatted)}</span>
+            </div>
+          `;
+          totalSummaryForMsg = isEn
+            ? `\nTotal paid: ${pending.totalFormatted}${pending.promoUsed ? ` (promo: ${pending.promoUsed})` : ""}`
+            : `\nОплачено: ${pending.totalFormatted}${pending.promoUsed ? ` (промокод: ${pending.promoUsed})` : ""}`;
+        }
+
+        if (totalBlock) totalBlock.innerHTML = totalHtml;
+        orderLinesText = pending.items.map((i) => `• ${i.title} (${i.tier})`).join("\n");
       }
 
       const messageText = isEn
-        ? `Hello! I have paid for my order on schuur-store:\n${orderLinesText || "• Beat License"}\n\nArtist stage name: \n(Payment receipt attached)`
-        : `Привет! Оплатил заказ на schuur-store:\n${orderLinesText || "• Лицензия на бит"}\n\nМой творческий псевдоним: \n(Чек об оплате прикрепляю)`;
+        ? `Hello! I have paid for my order on schuur-store:\n${orderLinesText || "• Beat License"}${totalSummaryForMsg}\n\nArtist stage name: \n(Payment receipt / screenshot attached)`
+        : `Привет! Оплатил заказ на schuur-store:\n${orderLinesText || "• Лицензия на бит"}${totalSummaryForMsg}\n\nМой творческий псевдоним: \n(Чек или скриншот оплаты прикрепляю)`;
 
       const tgBtn = document.getElementById("tgContactBtn");
       if (tgBtn) {

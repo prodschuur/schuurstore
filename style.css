@@ -3,6 +3,7 @@
    ========================================================================== */
 
 :root {
+  color-scheme: dark;
   --bg-base: #000000;
   --bg-surface: #121212;
   --bg-card: #181818;
@@ -21,18 +22,41 @@
   --site-zoom: 1;
 }
 
-@media (min-width: 1025px) {
-  html {
-    zoom: var(--site-zoom);
-  }
-}
-
+/* Глобальная тёмная полоса прокрутки для всех блоков */
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   -webkit-tap-highlight-color: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: #363636 #121212;
+}
+
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #121212;
+  border-radius: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #363636;
+  border-radius: 8px;
+  border: 1px solid #181818;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #4e4e4e;
+}
+
+@media (min-width: 1025px) {
+  html {
+    zoom: var(--site-zoom);
+  }
 }
 
 body {
@@ -86,7 +110,79 @@ a {
   pointer-events: none;
 }
 /* ==========================================================================
-   ШАПКА САЙТА + КОМПАКТНЫЙ ПОИСК SPOTIFY
+   ЭКРАН ЗАГРУЗКИ (PRELOADER ПО ЦЕНТРУ)
+   ========================================================================== */
+.site-preloader {
+  position: fixed;
+  inset: 0;
+  background: #000000;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+}
+
+.site-preloader.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.preloader-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.preloader-logo {
+  height: 64px;
+  width: auto;
+  object-fit: contain;
+  animation: preloaderPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes preloaderPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+
+.preloader-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  height: 22px;
+}
+
+.preloader-bars span {
+  display: block;
+  width: 4px;
+  height: 8px;
+  background: var(--accent-hover);
+  border-radius: 3px;
+  animation: preloaderWave 0.9s ease-in-out infinite;
+}
+
+.preloader-bars span:nth-child(1) { animation-delay: 0s; }
+.preloader-bars span:nth-child(2) { animation-delay: 0.15s; }
+.preloader-bars span:nth-child(3) { animation-delay: 0.3s; }
+.preloader-bars span:nth-child(4) { animation-delay: 0.45s; }
+.preloader-bars span:nth-child(5) { animation-delay: 0.6s; }
+
+@keyframes preloaderWave {
+  0%, 100% { height: 6px; opacity: 0.55; }
+  50% { height: 22px; opacity: 1; }
+}
+/* ==========================================================================
+   ШАПКА САЙТА + ПОИСК С ОТДЕЛЬНЫМ КРУЖКОМ ВОЙСА + КОМПАКТНЫЙ РЕЖИМ SPOTIFY
    ========================================================================== */
 .site-header {
   background: rgba(0, 0, 0, 0.88);
@@ -96,7 +192,7 @@ a {
   top: 0;
   z-index: 60;
   display: grid;
-  grid-template-columns: 1fr minmax(260px, 560px) 1fr;
+  grid-template-columns: 1fr minmax(260px, 580px) 1fr;
   align-items: center;
   gap: 16px;
   width: 100%;
@@ -165,8 +261,17 @@ a {
   display: none;
 }
 
-.search-pill {
+.search-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: 100%;
+  min-width: 0;
+}
+
+.search-pill {
+  flex: 1;
+  min-width: 0;
   background: var(--bg-card);
   border: 1px solid transparent;
   border-radius: 500px;
@@ -205,7 +310,7 @@ a {
   display: inline-flex;
 }
 
-.site-header.compact-header .search-pill {
+.site-header.compact-header .search-cluster {
   display: none;
 }
 
@@ -218,13 +323,13 @@ a {
   display: none;
 }
 
-.site-header.compact-header.search-expanded .search-pill {
+.site-header.compact-header.search-expanded .search-cluster {
   display: flex;
   width: 100%;
 }
 
 .site-header.compact-header.search-expanded .compact-search-close-btn {
-  display: flex;
+  display: inline-flex;
 }
 @keyframes micPulse {
   0%, 100% {
@@ -232,8 +337,8 @@ a {
     opacity: 1;
   }
   50% {
-    transform: scale(1.22);
-    opacity: 0.65;
+    transform: scale(1.16);
+    opacity: 0.72;
   }
 }
 
@@ -253,12 +358,13 @@ a {
   opacity: 1;
 }
 
-.search-action-btn.recording {
-  opacity: 1;
+.voice-circle-btn.recording {
+  background: var(--accent-soft);
+  border-color: var(--accent-hover);
   animation: micPulse 1s ease-in-out infinite;
 }
 
-.search-action-btn.recording .custom-icon {
+.voice-circle-btn.recording .custom-icon {
   filter: brightness(0) saturate(100%) invert(21%) sepia(86%) saturate(3451%) hue-rotate(338deg) brightness(86%) contrast(97%);
 }
 
@@ -298,6 +404,24 @@ a {
 .circle-icon-btn.sm-close {
   width: 34px;
   height: 34px;
+}
+
+/* Кнопка корзины в шапке с отображением итоговой суммы при наличии товаров */
+.header-cart-btn.has-items {
+  width: auto;
+  padding: 0 14px;
+  border-radius: 500px;
+  gap: 8px;
+  background: var(--bg-card);
+  border-color: rgba(190, 34, 62, 0.55);
+}
+
+.header-cart-total {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .badge-dot {
@@ -599,7 +723,7 @@ a {
 }
 
 .catalog-section {
-  margin-bottom: 42px;
+  margin-bottom: 44px;
 }
 
 .catalog-section:last-child {
@@ -649,6 +773,7 @@ a {
   color: var(--gold);
 }
 
+#licensesSection .section-head.centered,
 #allBeatsSection .section-head.centered,
 #faqSection .section-head.centered {
   color: #ffffff;
@@ -739,6 +864,10 @@ a {
   width: 100%;
 }
 
+.row-tags {
+  justify-content: flex-end;
+}
+
 .nb-tags {
   margin-top: 7px;
   min-height: 22px;
@@ -766,6 +895,27 @@ a {
 .hash-pill:hover {
   background: var(--accent-soft);
   border-color: rgba(190, 34, 62, 0.55);
+  color: #ffffff;
+}
+
+.type-pill {
+  background: rgba(158, 27, 50, 0.18);
+  border: 1px solid rgba(190, 34, 62, 0.45);
+  color: #f3c6ce;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 2px 8px;
+  border-radius: 500px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.type-pill:hover {
+  background: var(--accent);
+  border-color: var(--accent-hover);
   color: #ffffff;
 }
 
@@ -933,7 +1083,148 @@ a {
   text-overflow: ellipsis;
 }
 /* ==========================================================================
-   ВСЕ БИТЫ — СЛЕВА ФИЛЬТРЫ С ДИАПАЗОНОМ BPM, СПРАВА РАСШИРЕННЫЕ СТРОКИ (BEATSTARS)
+   БЛОК «ЛИЦЕНЗИИ И ТАРИФЫ» НА ГЛАВНОЙ СТРАНИЦЕ
+   ========================================================================== */
+.licenses-showcase-section {
+  scroll-margin-top: 88px;
+}
+
+.licenses-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+  padding-top: 8px;
+}
+
+@container maincatalog (max-width: 1180px) {
+  .licenses-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
+
+@container maincatalog (max-width: 620px) {
+  .licenses-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lic-showcase-card {
+  position: relative;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lic-showcase-card:hover {
+  transform: translateY(-3px);
+  border-color: #444;
+  background: var(--bg-card-hover);
+}
+
+.lic-showcase-card.is-popular {
+  border-color: rgba(212, 175, 55, 0.72);
+  background: linear-gradient(180deg, rgba(212, 175, 55, 0.11) 0%, var(--bg-card) 48%);
+  box-shadow: 0 10px 30px rgba(212, 175, 55, 0.12);
+}
+
+.lic-showcase-card.is-popular:hover {
+  border-color: var(--gold);
+}
+
+.lic-popular-ribbon {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--gold);
+  color: #12100a;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 3px 12px;
+  border-radius: 500px;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+}
+
+.lic-sc-head {
+  text-align: center;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lic-sc-name {
+  font-size: 17px;
+  font-weight: 800;
+  color: #ffffff;
+  margin-bottom: 6px;
+}
+
+.lic-sc-price {
+  font-size: 24px;
+  font-weight: 900;
+  color: var(--accent-hover);
+  font-variant-numeric: tabular-nums;
+}
+
+.lic-showcase-card.is-popular .lic-sc-price {
+  color: var(--gold);
+}
+
+.lic-sc-features {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 12.5px;
+  color: #dcdcdc;
+}
+
+.lic-sc-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.4;
+}
+
+.lic-sc-check {
+  color: #4ade80;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.lic-sc-view-btn {
+  width: 100%;
+  border-radius: 10px;
+}
+
+.licenses-compare-toggle-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.compare-chevron {
+  font-size: 11px;
+  transition: transform 0.2s ease;
+}
+
+.compare-chevron.open {
+  transform: rotate(180deg);
+}
+
+.showcase-compare-wrap {
+  margin-top: 16px;
+}
+/* ==========================================================================
+   ВСЕ БИТЫ — СЛЕВА ФИЛЬТРЫ (BPM + ДЛИТЕЛЬНОСТЬ), СПРАВА ТЕГИ И КАТАЛОГ
    ========================================================================== */
 .all-beats-layout {
   display: grid;
@@ -1103,15 +1394,121 @@ a {
   min-width: 0;
 }
 
-.catalog-counter {
-  text-align: left;
-  font-size: 12.5px;
-  color: var(--text-sub);
-  margin: 0 0 14px;
+/* Панель случайных тегов над списком «Все биты» */
+.random-tags-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin-bottom: 14px;
 }
 
-.tracks-list-expanded,
-.tracks-grid-responsive {
+.random-tags-strip {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+}
+
+.refresh-tags-btn {
+  padding: 6px 12px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+/* Верхняя панель каталога: счётчик + мини-поиск + переключатель Список/Сетка */
+.catalog-topbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.catalog-counter {
+  font-size: 12.5px;
+  color: var(--text-sub);
+  margin: 0;
+}
+
+.catalog-controls-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.catalog-mini-search {
+  display: flex;
+  align-items: center;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 500px;
+  height: 34px;
+  width: 34px;
+  overflow: hidden;
+  transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.15s ease;
+}
+
+.catalog-mini-search.expanded {
+  width: 240px;
+  padding-right: 8px;
+  border-color: #444;
+}
+
+.catalog-mini-search input {
+  width: 100%;
+  background: none;
+  border: none;
+  color: #ffffff;
+  font-size: 12.5px;
+  outline: none;
+  padding: 0 6px;
+}
+
+.catalog-view-switcher {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.cat-view-btn {
+  width: 30px;
+  height: 28px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-sub);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.cat-view-btn:hover {
+  color: #ffffff;
+}
+
+.cat-view-btn.active {
+  background: var(--bg-elevated);
+  color: var(--accent-hover);
+}
+
+/* Режим списка «Все биты» (хэштеги вплотную к цене справа) */
+.tracks-list-expanded {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -1123,10 +1520,10 @@ a {
   border: 1px solid transparent;
   border-radius: 12px;
   padding: 12px 16px;
-  display: grid;
-  grid-template-columns: minmax(190px, 1.35fr) minmax(0, 1.25fr) auto;
+  display: flex;
   align-items: center;
-  gap: 16px;
+  justify-content: space-between;
+  gap: 14px;
   cursor: pointer;
   transition: 0.15s;
   position: relative;
@@ -1142,6 +1539,7 @@ a {
   align-items: center;
   gap: 14px;
   min-width: 0;
+  flex: 1;
 }
 
 .row-cover {
@@ -1200,6 +1598,13 @@ a {
   flex: 1;
 }
 
+.row-title-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 .row-title {
   font-weight: 800;
   font-size: 15px;
@@ -1218,16 +1623,21 @@ a {
   margin-top: 3px;
 }
 
-.row-middle-tags {
-  min-width: 0;
-  overflow: hidden;
-}
-
 .row-right-group {
   display: flex;
   align-items: center;
-  gap: 14px;
+  justify-content: flex-end;
+  gap: 12px;
+  min-width: 0;
   flex-shrink: 0;
+  max-width: 62%;
+}
+
+.row-middle-tags {
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  justify-content: flex-end;
 }
 
 .row-price-label {
@@ -1235,6 +1645,7 @@ a {
   font-weight: 800;
   color: #ffffff;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .row-actions {
@@ -1244,14 +1655,97 @@ a {
   flex-shrink: 0;
 }
 
-@container maincatalog (max-width: 820px) {
-  .track-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 10px;
-  }
+@container maincatalog (max-width: 860px) {
   .row-middle-tags {
     display: none;
   }
+  .row-right-group {
+    max-width: none;
+  }
+}
+/* Режим сетки карточек в «Все биты» */
+.tracks-grid-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+}
+
+@container maincatalog (max-width: 1260px) {
+  .tracks-grid-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container maincatalog (max-width: 960px) {
+  .tracks-grid-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container maincatalog (max-width: 480px) {
+  .tracks-grid-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cat-grid-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  cursor: pointer;
+}
+
+.cat-grid-card:hover {
+  background: var(--bg-card-hover);
+  border-color: #3d3d3d;
+  transform: translateY(-2px);
+}
+
+/* Нижние кнопки в карточках «Популярное» и в режиме сетки (Корзина + цена и Скачать) */
+.card-buy-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.card-buy-price-btn {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: 0.15s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-buy-price-btn:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.card-buy-price-btn .custom-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
 }
 
 .sq-btn {
@@ -1265,6 +1759,7 @@ a {
   justify-content: center;
   cursor: pointer;
   transition: 0.15s;
+  flex-shrink: 0;
 }
 
 .sq-btn:hover {
@@ -1326,9 +1821,8 @@ a {
   padding: 0 4px;
   user-select: none;
 }
-
 /* ==========================================================================
-   ПОПУЛЯРНЫЕ БИТЫ — СТРОГАЯ ЦЕНТРОВКА + ЦЕНА ВНИЗУ КАРТОЧКИ
+   ПОПУЛЯРНЫЕ БИТЫ — СТРОГАЯ ЦЕНТРОВКА + КНОПКИ ПОКУПКИ И СКАЧИВАНИЯ ВНИЗУ
    ========================================================================== */
 @keyframes shimmerSweep {
   0% {
@@ -1491,7 +1985,6 @@ a {
   border-color: rgba(205, 127, 50, 0.6);
   background: rgba(22, 14, 8, 0.78);
 }
-
 .pop-overlay-controls {
   position: absolute;
   bottom: 8px;
@@ -1557,18 +2050,7 @@ a {
 .pop-specs {
   font-size: 12px;
   color: var(--text-sub);
-  margin-bottom: 10px;
-}
-
-.pop-bottom-price {
-  font-size: 14px;
-  font-weight: 800;
-  color: #ffffff;
-  padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  margin-bottom: 6px;
 }
 
 .pop-arrow {
@@ -1680,7 +2162,6 @@ a {
 .faq-item.open .faq-answer {
   display: block;
 }
-
 /* ==========================================================================
    ЛЕВАЯ ВЫДВИЖНАЯ ПАНЕЛЬ «ИЗБРАННОЕ» + «НЕДАВНО ПРОСЛУШАННЫЕ» (440PX)
    ========================================================================== */
@@ -1937,7 +2418,6 @@ body.player-visible .fav-drawer {
   background: #323232;
   color: var(--gold);
 }
-
 .fav-drawer-scroll {
   flex: 1;
   overflow-y: auto;
@@ -2050,6 +2530,13 @@ body.player-visible .fav-drawer {
   margin-top: 2px;
 }
 
+.fav-item-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .layout-compact .fav-item-card {
   padding: 7px 10px;
   border-radius: 8px;
@@ -2093,11 +2580,11 @@ body.player-visible .fav-drawer {
 }
 
 .layout-grid-sm .fav-item-sub,
-.layout-grid-sm .fav-item-remove {
+.layout-grid-sm .fav-item-btns {
   display: none;
 }
 
-.layout-grid-lg .fav-item-remove {
+.layout-grid-lg .fav-item-btns {
   position: absolute;
   top: 12px;
   right: 12px;
@@ -2145,7 +2632,6 @@ body.player-visible .fav-drawer {
   flex-direction: column;
   gap: 6px;
 }
-
 /* ==========================================================================
    ПРАВАЯ ВЫДВИЖНАЯ ПАНЕЛЬ БИТА + ПОХОЖИЕ БИТЫ + ЗОЛОТАЯ ПЛАШКА WAV
    ========================================================================== */
@@ -2233,7 +2719,15 @@ body.player-visible .drawer-bg-blur {
   text-align: center;
   font-size: 13px;
   color: var(--text-sub);
-  margin-bottom: 10px;
+  margin-bottom: 8px;
+}
+
+.bm-types-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 8px;
 }
 
 .beat-drawer .hashtags-row {
@@ -2379,7 +2873,6 @@ body.player-visible .drawer-bg-blur {
   line-height: 1.5;
 }
 
-/* Похожие биты в шторке (до 3 треков) */
 .similar-beats-block,
 .similar-beats-section {
   margin-top: 20px;
@@ -2467,6 +2960,9 @@ body.player-visible .drawer-bg-blur {
   margin-top: 2px;
 }
 
+/* ==========================================================================
+   МОДАЛЬНЫЕ ОКНА, ТАБЛИЦА СРАВНЕНИЯ ЛИЦЕНЗИЙ И УВЕДОМЛЕНИЕ TOAST
+   ========================================================================== */
 .toast-banner {
   position: fixed;
   bottom: 102px;
@@ -2490,9 +2986,6 @@ body.player-visible .drawer-bg-blur {
   transform: translateX(-50%) translateY(0);
 }
 
-/* ==========================================================================
-   МОДАЛЬНЫЕ ОКНА И ТАБЛИЦА СРАВНЕНИЯ ЛИЦЕНЗИЙ
-   ========================================================================== */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -2521,10 +3014,6 @@ body.player-visible .drawer-bg-blur {
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
 }
 
-.price-modal-wide {
-  max-width: 780px;
-}
-
 .doc-modal-card {
   max-width: 640px;
 }
@@ -2542,42 +3031,7 @@ body.player-visible .drawer-bg-blur {
   font-weight: 800;
 }
 
-.price-table-row {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 14px 16px;
-  margin-bottom: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.price-row-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.price-row-divider {
-  width: 1px;
-  height: 32px;
-  background: var(--border);
-  flex-shrink: 0;
-}
-
-.price-row-value {
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--accent-hover);
-  white-space: nowrap;
-  flex-shrink: 0;
-  min-width: 96px;
-  text-align: right;
-}
-
 .price-compare-wrap {
-  margin-top: 18px;
   overflow-x: auto;
   border-radius: 12px;
   border: 1px solid var(--border);
@@ -2633,6 +3087,19 @@ body.player-visible .drawer-bg-blur {
 .cmp-no {
   color: #6e6e6e;
 }
+
+.conflict-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.conflict-modal-actions .pill-btn {
+  width: 100%;
+  justify-content: center;
+  padding: 11px 16px;
+}
+
 .doc-modal-body {
   font-size: 13px;
   color: #dcdcdc;
@@ -2808,6 +3275,7 @@ body.player-visible .drawer-bg-blur {
   color: #fff;
   margin-top: 4px;
 }
+
 /* ==========================================================================
    НИЖНИЙ АУДИОПЛЕЕР + ЖЕЛЕЗНАЯ ФИКСАЦИЯ КОЛОНОК + ФОН 12%
    ========================================================================== */
@@ -2952,6 +3420,7 @@ body.player-visible .drawer-bg-blur {
   align-items: center;
   justify-content: center;
 }
+
 .sp-bar-row {
   width: 600px;
   max-width: 100%;
@@ -3173,9 +3642,11 @@ input[type="range"].spotify-range:active::-moz-range-thumb {
   color: var(--text-sub);
   font-size: 12px;
   line-height: 1.65;
+  word-break: break-word;
 }
+
 /* ==========================================================================
-   МОБИЛЬНАЯ И ПЛАНШЕТНАЯ АДАПТАЦИЯ
+   МОБИЛЬНАЯ И ПЛАНШЕТНАЯ АДАПТАЦИЯ (2 КОЛОНКИ В ПОДВАЛЕ НА ТЕЛЕФОНЕ)
    ========================================================================== */
 @media (max-width: 1180px) {
   .header-nav-links {
@@ -3194,7 +3665,8 @@ input[type="range"].spotify-range:active::-moz-range-thumb {
   }
 
   .site-footer {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 16px;
   }
 }
 
@@ -3207,9 +3679,18 @@ input[type="range"].spotify-range:active::-moz-range-thumb {
     width: calc(100% - 16px);
   }
 
-  .main-wrap,
-  .site-footer {
+  .main-wrap {
     padding: 16px;
+  }
+
+  .site-footer {
+    padding: 22px 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 14px;
+  }
+
+  .footer-logo-img {
+    height: 44px;
   }
 
   .nb-cover {
@@ -3274,6 +3755,7 @@ input[type="range"].spotify-range:active::-moz-range-thumb {
     border-radius: 12px;
     margin: 0 auto 14px;
   }
+
   body.player-visible {
     padding-bottom: 86px;
   }
@@ -3394,10 +3876,6 @@ input[type="range"].spotify-range:active::-moz-range-thumb {
 }
 
 @media (max-width: 520px) {
-  .site-footer {
-    grid-template-columns: 1fr;
-  }
-
   .header-right {
     gap: 6px;
   }
@@ -3407,8 +3885,17 @@ input[type="range"].spotify-range:active::-moz-range-thumb {
     height: 34px;
   }
 
+  .header-cart-btn.has-items {
+    padding: 0 10px;
+    gap: 5px;
+  }
+
+  .header-cart-total {
+    font-size: 11.5px;
+  }
+
   .lang-trigger-btn {
-    min-width: 96px;
+    min-width: 92px;
     padding: 6px 10px;
     font-size: 12px;
   }
@@ -3418,3 +3905,4 @@ input[type="range"].spotify-range:active::-moz-range-thumb {
     padding: 7px 5px;
   }
 }
+

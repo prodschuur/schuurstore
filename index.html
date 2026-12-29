@@ -7,11 +7,22 @@
 
   <link rel="icon" type="image/png" href="covers/favicon.png" />
   <link rel="apple-touch-icon" href="covers/favicon.png" />
-  <link rel="stylesheet" href="style.css?v=12" />
+  <link rel="stylesheet" href="style.css?v=15" />
 </head>
 <body>
   <!-- =====================================================================
-       ШАПКА САЙТА (ПОИСК ПО ЦЕНТРУ + КОМПАКТНЫЙ РЕЖИМ SPOTIFY, КНОПКИ СПРАВА)
+       ЭКРАН ЗАГРУЗКИ (PRELOADER ПО ЦЕНТРУ ПОКА ПРОГРУЖАЮТСЯ ИКОНКИ И ДАННЫЕ)
+       ===================================================================== -->
+  <div class="site-preloader" id="sitePreloader" aria-hidden="true">
+    <div class="preloader-inner">
+      <img src="covers/logo.png" alt="schuur-store" class="preloader-logo" />
+      <div class="preloader-bars">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+  </div>
+  <!-- =====================================================================
+       ШАПКА САЙТА (ПОИСК + ОТДЕЛЬНЫЙ КРУЖОК ВОЙСА, КНОПКИ СПРАВА)
        ===================================================================== -->
   <header class="site-header" id="siteHeader">
     <div class="header-left">
@@ -20,10 +31,12 @@
       </div>
 
       <nav class="header-nav-links" aria-label="Навигация">
+        <button type="button" class="header-nav-link" id="navLicensesBtn" data-i18n="navLicenses">Лицензии</button>
         <button type="button" class="header-nav-link" id="navCatalogBtn" data-i18n="navCatalog">Каталог</button>
         <button type="button" class="header-nav-link" id="navFaqBtn" data-i18n="navFaq">Частые вопросы</button>
       </nav>
     </div>
+
     <div class="header-center" id="headerCenter">
       <button
         class="circle-icon-btn compact-search-trigger"
@@ -35,17 +48,30 @@
         <img src="icons/search.png" alt="Поиск" class="custom-icon" />
       </button>
 
-      <div class="search-pill" id="searchPillBox">
-        <img src="icons/search.png" alt="Поиск" class="custom-icon search-ico" />
-        <input
-          type="text"
-          id="searchInput"
-          placeholder="Что хочешь найти?"
-          data-i18n-placeholder="searchPlaceholder"
-          autocomplete="off"
-        />
+      <div class="search-cluster" id="searchCluster">
+        <div class="search-pill" id="searchPillBox">
+          <img src="icons/search.png" alt="Поиск" class="custom-icon search-ico" />
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Что хочешь найти?"
+            data-i18n-placeholder="searchPlaceholder"
+            autocomplete="off"
+          />
+          <button
+            class="search-action-btn"
+            id="clearSearchBtn"
+            type="button"
+            title="Очистить"
+            data-i18n-title="titleClear"
+            style="display: none;"
+          >
+            <img src="icons/close.png" alt="Очистить" class="custom-icon" />
+          </button>
+        </div>
+
         <button
-          class="search-action-btn"
+          class="circle-icon-btn voice-circle-btn"
           id="voiceSearchBtn"
           type="button"
           title="Голосовой поиск"
@@ -53,18 +79,9 @@
         >
           <img src="icons/mic.png" alt="Голосовой поиск" class="custom-icon" />
         </button>
+
         <button
-          class="search-action-btn"
-          id="clearSearchBtn"
-          type="button"
-          title="Очистить"
-          data-i18n-title="titleClear"
-          style="display: none;"
-        >
-          <img src="icons/close.png" alt="Очистить" class="custom-icon" />
-        </button>
-        <button
-          class="search-action-btn compact-search-close-btn"
+          class="circle-icon-btn sm-close compact-search-close-btn"
           id="compactSearchCloseBtn"
           type="button"
           title="Закрыть поиск"
@@ -75,8 +92,9 @@
       </div>
     </div>
     <div class="header-right" id="headerRight">
-      <button class="circle-icon-btn" id="openCartBtn" type="button" title="Корзина" data-i18n-title="titleCart">
+      <button class="circle-icon-btn header-cart-btn" id="openCartBtn" type="button" title="Корзина" data-i18n-title="titleCart">
         <img src="icons/cart.png" alt="Корзина" class="custom-icon" />
+        <span class="header-cart-total" id="headerCartTotal" style="display: none;"></span>
         <span class="badge-dot" id="cartCountBadge" style="display: none;">0</span>
       </button>
 
@@ -85,8 +103,8 @@
         <span class="badge-dot" id="favCountBadge" style="display: none;">0</span>
       </button>
 
-      <button class="circle-icon-btn" id="openPriceModalBtn" type="button" title="Прайс-лист и лицензии" data-i18n-title="titlePriceList">
-        <img src="icons/info.png" alt="Прайс-лист" class="custom-icon" />
+      <button class="circle-icon-btn" id="scrollLicensesBtn" type="button" title="Лицензии и тарифы" data-i18n-title="titlePriceList">
+        <img src="icons/info.png" alt="Лицензии" class="custom-icon" />
       </button>
 
       <div class="lang-dropdown-wrap" id="langDropdownWrap">
@@ -135,6 +153,7 @@
         </div>
         <div class="new-beats-grid-3x2" id="newBeatsGrid"></div>
       </section>
+
       <!-- 2. ПОПУЛЯРНОЕ -->
       <section class="catalog-section" id="popularSection">
         <div class="section-head centered">
@@ -146,8 +165,24 @@
           <button class="pop-arrow next" id="popNextBtn" type="button" title="Прокрутить вправо" data-i18n-title="titleScrollRight" style="display: none;">❯</button>
         </div>
       </section>
+      <!-- 3. ЛИЦЕНЗИИ И ТАРИФЫ (НА ГЛАВНОЙ МЕЖДУ ПОПУЛЯРНЫМ И ВСЕМИ БИТАМИ) -->
+      <section class="catalog-section licenses-showcase-section" id="licensesSection">
+        <div class="section-head centered">
+          <h2 class="title-white" data-i18n="licensesSectionTitle">Лицензии и тарифы</h2>
+        </div>
 
-      <!-- 3. ВСЕ БИТЫ (СЛЕВА ФИЛЬТРЫ С ДИАПАЗОНОМ BPM, СПРАВА РАСШИРЕННЫЕ СТРОКИ КАК В BEATSTARS) -->
+        <div class="licenses-cards-grid" id="licensesShowcaseGrid"></div>
+
+        <div class="licenses-compare-toggle-row">
+          <button type="button" class="pill-btn" id="toggleCompareTableBtn">
+            <span data-i18n="compareLicensesBtn">Сравнить все лицензии</span>
+            <span class="compare-chevron" id="compareChevron">▼</span>
+          </button>
+        </div>
+
+        <div class="price-compare-wrap showcase-compare-wrap" id="showcaseCompareWrap" style="display: none;"></div>
+      </section>
+      <!-- 4. ВСЕ БИТЫ (СЛЕВА ФИЛЬТРЫ С BPM И ДЛИТЕЛЬНОСТЬЮ, СПРАВА СЛУЧАЙНЫЕ ТЕГИ И КАТАЛОГ) -->
       <section class="catalog-section" id="allBeatsSection">
         <div class="section-head centered">
           <h2 class="title-white" id="allBeatsHeading" data-i18n="allBeatsTitle">Все биты</h2>
@@ -166,10 +201,18 @@
                 <option value="bpm-desc" data-i18n="sortBpmDesc">BPM: по убыванию</option>
               </select>
             </div>
+
             <div class="filter-group">
               <label for="genreFilter" class="filter-label" data-i18n="filterGenreLabel">Жанр</label>
               <select class="dark-select" id="genreFilter">
                 <option value="" data-i18n="allGenres">Все жанры</option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <label for="typeFilter" class="filter-label" data-i18n="filterTypeLabel">Тайп / Артист</label>
+              <select class="dark-select" id="typeFilter">
+                <option value="" data-i18n="allTypes">Все артисты</option>
               </select>
             </div>
 
@@ -179,7 +222,6 @@
                 <option value="" data-i18n="allKeys">Все тональности</option>
               </select>
             </div>
-
             <div class="filter-group">
               <div class="bpm-label-row">
                 <span class="filter-label" data-i18n="bpmPlaceholder">BPM</span>
@@ -199,6 +241,21 @@
                 <input type="number" id="bpmMaxInput" class="dark-input bpm-mini-num" min="60" max="220" value="220" aria-label="BPM до" />
               </div>
             </div>
+
+            <div class="filter-group">
+              <div class="bpm-label-row">
+                <span class="filter-label" data-i18n="durationFilterLabel">Длительность</span>
+                <span class="bpm-range-readout" id="durRangeReadout">0:00 – 10:00</span>
+              </div>
+
+              <div class="dual-range-box" id="durDualRangeBox">
+                <div class="dual-range-track"></div>
+                <div class="dual-range-fill" id="durDualRangeFill"></div>
+                <input type="range" id="durMinRange" class="dual-range-input" min="0" max="600" value="0" step="1" />
+                <input type="range" id="durMaxRange" class="dual-range-input" min="0" max="600" value="600" step="1" />
+              </div>
+            </div>
+
             <div class="filters-sidebar-actions">
               <button class="pill-btn bordeaux" id="randomBeatBtn" type="button" title="Случайный бит" data-i18n-title="titleRandomBeat">
                 <img src="icons/dice.png" alt="Случайный бит" class="custom-icon" />
@@ -208,16 +265,59 @@
               <button class="pill-btn" id="resetFiltersBtn" type="button" data-i18n="resetBtn">Сбросить</button>
             </div>
           </aside>
-
           <div class="all-beats-content">
-            <div class="catalog-counter" id="catalogCountLabel"></div>
+            <!-- Панель случайных тегов как на BeatStars + кнопка Обновить -->
+            <div class="random-tags-toolbar">
+              <div class="random-tags-strip" id="randomTagsStrip"></div>
+              <button type="button" class="pill-btn refresh-tags-btn" id="refreshRandomTagsBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                  <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                  <path d="M16 16h5v5" />
+                </svg>
+                <span data-i18n="refreshTagsBtn">Обновить</span>
+              </button>
+            </div>
+
+            <!-- Строка: счётчик + компактный поиск каталога + переключатель формата библиотеки -->
+            <div class="catalog-topbar-row">
+              <div class="catalog-counter" id="catalogCountLabel"></div>
+
+              <div class="catalog-controls-right">
+                <div class="catalog-mini-search" id="catalogMiniSearchBox">
+                  <button type="button" class="fav-search-toggle-btn" id="catalogMiniSearchBtn" title="Поиск в каталоге" data-i18n-title="searchPlaceholder">
+                    <img src="icons/search.png" alt="Поиск" class="custom-icon" />
+                  </button>
+                  <input
+                    type="text"
+                    id="catalogMiniSearchInput"
+                    placeholder="Поиск по битам, тегам, артистам..."
+                    data-i18n-placeholder="catalogSearchPlaceholder"
+                    autocomplete="off"
+                  />
+                  <button type="button" class="fav-search-clear-btn" id="catalogMiniClearBtn" style="display: none;">
+                    <img src="icons/close.png" alt="Очистить" class="custom-icon" />
+                  </button>
+                </div>
+
+                <div class="catalog-view-switcher" role="group" aria-label="Формат отображения">
+                  <button type="button" class="cat-view-btn active" data-cat-layout="list" title="Список" data-i18n-title="favLayoutList">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M15 14.5H5V13h10v1.5zm0-5.75H5v-1.5h10v1.5zM15 3H5V1.5h10V3zM3 3H1V1.5h2V3zm0 11.5H1V13h2v1.5zm0-5.75H1v-1.5h2v1.5z"/></svg>
+                  </button>
+                  <button type="button" class="cat-view-btn" data-cat-layout="grid" title="Сетка карточек" data-i18n-title="favLayoutGridLg">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M1 1h6v6H1V1zm8 0h6v6H9V1zM1 9h6v6H1V9zm8 0h6v6H9V9z"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
             <div class="tracks-list-expanded" id="allBeatsGrid"></div>
             <div class="pagination-bar" id="allBeatsPagination"></div>
           </div>
         </div>
       </section>
-
-      <!-- 4. ЧАСТЫЕ ВОПРОСЫ (FAQ) -->
+      <!-- 5. ЧАСТЫЕ ВОПРОСЫ (FAQ) -->
       <section class="catalog-section faq-section" id="faqSection">
         <div class="section-head centered">
           <h2 class="title-white" data-i18n="faqTitle">Частые вопросы</h2>
@@ -401,6 +501,7 @@
       <div class="drawer-body-padded">
         <h2 id="bmTitle" class="drawer-beat-title">-</h2>
         <p class="bm-specs" id="bmSpecs">-</p>
+        <div class="bm-types-row" id="bmTypesRow"></div>
         <div class="hashtags-row" id="bmHashtags"></div>
 
         <div class="bm-actions-single-row">
@@ -424,11 +525,11 @@
           <button
             type="button"
             class="bm-lic-info-btn"
-            id="bmOpenPriceTableBtn"
-            title="Прайс-лист и сравнение лицензий"
+            id="bmScrollLicensesBtn"
+            title="Лицензии и тарифы"
             data-i18n-title="titlePriceList"
           >
-            <img src="icons/info.png" alt="Сравнение лицензий" class="custom-icon" />
+            <img src="icons/info.png" alt="Лицензии" class="custom-icon" />
           </button>
           <h4 class="bm-lic-heading" data-i18n="chooseLicenseTitle">Выберите лицензию:</h4>
         </div>
@@ -447,22 +548,7 @@
   </aside>
 
   <!-- =====================================================================
-       МОДАЛЬНОЕ ОКНО: ПРАЙС-ЛИСТ И ТАБЛИЦА СРАВНЕНИЯ ЛИЦЕНЗИЙ
-       ===================================================================== -->
-  <div class="modal-backdrop" id="priceModal">
-    <div class="modal-card price-modal-wide">
-      <div class="modal-head">
-        <h3 data-i18n="priceModalTitle">Прайс-лист и сравнение лицензий</h3>
-        <button class="circle-icon-btn sm-close" data-close-modal="priceModal" type="button" title="Закрыть" data-i18n-title="titleClose">
-          <img src="icons/close.png" alt="Закрыть" class="custom-icon" />
-        </button>
-      </div>
-      <div id="priceListContainer" class="price-table-list"></div>
-      <div id="priceComparisonTableWrap" class="price-compare-wrap"></div>
-    </div>
-  </div>
-  <!-- =====================================================================
-       МОДАЛЬНОЕ ОКНО: ДОКУМЕНТЫ
+       МОДАЛЬНОЕ ОКНО: ДОКУМЕНТЫ И ПОЛНЫЕ ПРАВИЛА ЛИЦЕНЗИИ
        ===================================================================== -->
   <div class="modal-backdrop" id="docModal">
     <div class="modal-card doc-modal-card">
@@ -540,6 +626,21 @@
       </div>
     </div>
   </div>
+  <!-- =====================================================================
+       МОДАЛЬНОЕ ОКНО: ПРЕДУПРЕЖДЕНИЕ О ПОВТОРНОМ ВЫБОРЕ ТАРИФА НА ОДИН БИТ
+       ===================================================================== -->
+  <div class="modal-backdrop" id="cartConflictModal">
+    <div class="modal-card" style="max-width: 460px;">
+      <div class="modal-head">
+        <h3 id="cartConflictTitle">Бит уже в корзине</h3>
+        <button class="circle-icon-btn sm-close" data-close-modal="cartConflictModal" type="button" title="Закрыть" data-i18n-title="titleClose">
+          <img src="icons/close.png" alt="Закрыть" class="custom-icon" />
+        </button>
+      </div>
+      <p id="cartConflictText" style="font-size: 13.5px; color: var(--text-sub); line-height: 1.6; margin-bottom: 18px;"></p>
+      <div class="conflict-modal-actions" id="cartConflictActions"></div>
+    </div>
+  </div>
 
   <div class="toast-banner" id="toastBanner"></div>
   <!-- =====================================================================
@@ -609,8 +710,7 @@
       </div>
     </div>
   </div>
-
   <audio id="mainAudio" preload="metadata"></audio>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>
