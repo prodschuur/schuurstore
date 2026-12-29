@@ -5,7 +5,25 @@
       "ru": "covers/banner1ru.png",
       "en": "covers/banner1eng.png"
     },
-    "url": "https://t.me",
+    "url": "https://t.me/+jAaEZPIotnYwYWMy",
+    "erid": ""
+  },
+  {
+    "id": 2,
+    "images": {
+      "ru": "covers/banner2ru.png",
+      "en": "covers/banner2eng.png"
+    },
+    "url": "",
+    "erid": "rttoetoo121o2oto"
+  },
+  {
+    "id": 3,
+    "images": {
+      "ru": "covers/banner3ru.png",
+      "en": "covers/banner3eng.png"
+    },
+    "url": "",
     "erid": ""
   }
 ]
