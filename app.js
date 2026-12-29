@@ -18,7 +18,6 @@ function detectInitialLanguage() {
   const cisLangs = ["ru", "be", "kk", "uk"];
   return cisLangs.some((code) => sysLang.startsWith(code)) ? "ru" : "en";
 }
-
 const STATE = {
   lang: detectInitialLanguage(),
   texts: {},
@@ -31,9 +30,11 @@ const STATE = {
   appliedPromo: null,
   showOnlyFavs: false,
   searchQuery: "",
+  sortBy: "newest",
   selectedGenre: "",
   selectedKey: "",
   selectedBpm: "",
+  currentPage: 1,
   currentBeatId: null,
   isPlaying: false,
   isShuffle: false,
@@ -44,6 +45,7 @@ const STATE = {
   carouselSlides: [],
   carouselRealCount: 1,
   isCarouselMoving: false,
+  carouselUnlockTimer: null,
   carouselTimer: null,
   toastTimer: null
 };
@@ -68,7 +70,6 @@ function showToast(text) {
     toast.classList.remove("show");
   }, 2400);
 }
-
 function handleCoverError(imgEl) {
   if (!imgEl || imgEl.dataset.fallbackTried === "done") return;
   const src = imgEl.getAttribute("src") || "";
@@ -106,7 +107,6 @@ function setBlurBackground(elId, coverUrl) {
 function renderEqHtml() {
   return `<div class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></div>`;
 }
-
 document.addEventListener("DOMContentLoaded", async () => {
   try {
     const cacheBust = `?v=${Date.now()}`;
@@ -135,6 +135,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     preloadBannerImages();
     initEventListeners();
+    initVoiceSearch();
     populateFilterDropdowns();
     applyLanguage(STATE.lang);
     updateHeaderBadges();
@@ -163,6 +164,63 @@ function preloadBannerImages() {
   });
 }
 
+function initVoiceSearch() {
+  const voiceBtn = document.getElementById("voiceSearchBtn");
+  const searchInput = document.getElementById("searchInput");
+  const clearBtn = document.getElementById("clearSearchBtn");
+  if (!voiceBtn || !searchInput) return;
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    voiceBtn.style.display = "none";
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  voiceBtn.addEventListener("click", () => {
+    const t = getLangData();
+    if (voiceBtn.classList.contains("recording")) {
+      recognition.stop();
+      return;
+    }
+
+    recognition.lang = STATE.lang === "en" ? "en-US" : "ru-RU";
+    try {
+      recognition.start();
+    } catch (err) {
+      console.warn(err);
+    }
+    showToast(t.voiceListeningToast || "Говорите...");
+  });
+
+  recognition.addEventListener("start", () => {
+    voiceBtn.classList.add("recording");
+  });
+
+  recognition.addEventListener("end", () => {
+    voiceBtn.classList.remove("recording");
+  });
+
+  recognition.addEventListener("error", () => {
+    voiceBtn.classList.remove("recording");
+    const t = getLangData();
+    showToast(t.voiceErrorToast || "Не удалось распознать голос");
+  });
+
+  recognition.addEventListener("result", (event) => {
+    const transcript = event.results?.[0]?.[0]?.transcript?.trim() || "";
+    if (!transcript) return;
+    searchInput.value = transcript;
+    STATE.searchQuery = transcript;
+    STATE.currentPage = 1;
+    if (clearBtn) clearBtn.style.display = "flex";
+    renderAllSections();
+    document.getElementById("allBeatsSection")?.scrollIntoView({ behavior: "smooth" });
+  });
+}
 function getLangData() {
   return STATE.texts[STATE.lang] || STATE.texts.ru || {};
 }
@@ -223,6 +281,11 @@ function applyLanguage(langCode) {
   document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
     const key = el.getAttribute("data-i18n-placeholder");
     if (t[key] !== undefined) el.placeholder = t[key];
+  });
+
+  document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+    const key = el.getAttribute("data-i18n-title");
+    if (t[key] !== undefined) el.title = t[key];
   });
 
   const footerContacts = document.getElementById("footerContactsText");
@@ -304,6 +367,10 @@ function renderFaqSection() {
     });
   });
 }
+function getBannerImgUrl(banner) {
+  if (!banner || !banner.images) return "";
+  return banner.images[STATE.lang] || banner.images.ru || Object.values(banner.images)[0] || "";
+}
 
 function renderCarousel() {
   const section = document.getElementById("promoSection");
@@ -330,11 +397,11 @@ function renderCarousel() {
   STATE.carouselSlides = [lastClone, ...baseList, firstClone];
   STATE.carouselRealCount = rawBanners.length;
   STATE.carouselIndex = 1;
+  STATE.isCarouselMoving = false;
 
   track.innerHTML = STATE.carouselSlides
     .map((banner, idx) => {
-      const imgSrc =
-        (banner.images && (banner.images[STATE.lang] || banner.images.ru || Object.values(banner.images)[0])) || "";
+      const imgSrc = getBannerImgUrl(banner);
       const eridHtml = banner.erid ? `<span class="promo-erid">erid: ${escapeHtml(banner.erid)}</span>` : "";
       const tag = banner.url ? "a" : "div";
       const linkAttrs = banner.url
@@ -375,25 +442,39 @@ function moveCarouselTo(newIndex, animate = true) {
 
   STATE.carouselIndex = newIndex;
 
+  if (STATE.carouselUnlockTimer) clearTimeout(STATE.carouselUnlockTimer);
+
   if (!animate) {
+    STATE.isCarouselMoving = false;
     track.style.transition = "none";
     slides.forEach((s) => {
       s.style.transition = "none";
     });
   } else {
+    STATE.isCarouselMoving = true;
     track.style.transition = "transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)";
     slides.forEach((s) => {
       s.style.transition = "opacity 0.35s ease, transform 0.35s ease";
     });
+
+    STATE.carouselUnlockTimer = setTimeout(() => {
+      STATE.isCarouselMoving = false;
+      const total = STATE.carouselSlides.length;
+      if (STATE.carouselIndex <= 0) moveCarouselTo(total - 2, false);
+      else if (STATE.carouselIndex >= total - 1) moveCarouselTo(1, false);
+    }, 520);
   }
 
   const slideWidth = slides[0].offsetWidth;
   const viewportWidth = viewport.offsetWidth;
-  const gap = 20;
+  const gap = window.innerWidth <= 768 ? 0 : 20;
   const offset = newIndex * (slideWidth + gap) - (viewportWidth - slideWidth) / 2;
 
   track.style.transform = `translateX(${-offset}px)`;
   slides.forEach((s, idx) => s.classList.toggle("is-center", idx === newIndex));
+
+  const activeBanner = STATE.carouselSlides[newIndex] || STATE.carouselSlides[1];
+  setBlurBackground("promoAmbientBg", getBannerImgUrl(activeBanner));
 
   if (!animate) {
     void track.offsetWidth;
@@ -410,7 +491,6 @@ function startCarouselAutoplay() {
   stopCarouselAutoplay();
   STATE.carouselTimer = setInterval(() => {
     if (STATE.isCarouselMoving) return;
-    STATE.isCarouselMoving = true;
     moveCarouselTo(STATE.carouselIndex + 1, true);
   }, 15000);
 }
@@ -429,6 +509,7 @@ function initCarouselTransitions() {
 
   track.addEventListener("transitionend", (e) => {
     if (e.target !== track) return;
+    if (STATE.carouselUnlockTimer) clearTimeout(STATE.carouselUnlockTimer);
     STATE.isCarouselMoving = false;
     const total = STATE.carouselSlides.length;
     if (STATE.carouselIndex <= 0) {
@@ -448,11 +529,10 @@ function initCarouselTransitions() {
     const isMobileNow = window.innerWidth <= 768;
     if (isMobileNow !== lastIsMobile) {
       lastIsMobile = isMobileNow;
-      renderNewBeats();
+      renderAllSections();
     }
   });
 }
-
 function renderAllSections() {
   renderNewBeats();
   renderPopularBeats();
@@ -532,9 +612,9 @@ function createNewBeatCardHtml(beat) {
               class="sq-btn"
               data-action="open-info"
               data-beat-id="${beat.id}"
-              title="Выбрать лицензию"
+              title="${escapeHtml(t.titleChooseLicense || "Выбрать лицензию")}"
             >
-              <img src="icons/cart.png" alt="В корзину" class="custom-icon" />
+              <img src="icons/cart.png" alt="Cart" class="custom-icon" />
             </button>
 
             <button
@@ -542,7 +622,7 @@ function createNewBeatCardHtml(beat) {
               class="sq-btn ${isFav ? "liked" : ""}"
               data-action="toggle-fav"
               data-beat-id="${beat.id}"
-              title="В избранное"
+              title="${escapeHtml(t.titleAddFav || "В избранное")}"
             >
               <img
                 src="${isFav ? "icons/heart-active.png" : "icons/heart.png"}"
@@ -556,7 +636,6 @@ function createNewBeatCardHtml(beat) {
     </article>
   `;
 }
-
 function renderPopularBeats() {
   const section = document.getElementById("popularSection");
   const scroller = document.getElementById("popularScroller");
@@ -611,7 +690,7 @@ function renderPopularBeats() {
                   class="pop-fav-fab"
                   data-action="toggle-fav"
                   data-beat-id="${beat.id}"
-                  title="В избранное"
+                  title="${escapeHtml(t.titleAddFav || "В избранное")}"
                 >
                   <img
                     src="${isFav ? "icons/heart-active.png" : "icons/heart.png"}"
@@ -625,7 +704,7 @@ function renderPopularBeats() {
                   class="spotify-fab"
                   data-action="play-pause"
                   data-beat-id="${beat.id}"
-                  title="Слушать"
+                  title="${escapeHtml(t.titleListen || "Слушать")}"
                 >
                   ${renderEqHtml()}
                   <img
@@ -650,6 +729,19 @@ function renderPopularBeats() {
     })
     .join("");
 
+  scroller.querySelectorAll(".pop-card.rank-1, .pop-card.rank-2, .pop-card.rank-3").forEach((card) => {
+    card.addEventListener("mouseenter", () => {
+      if (!card.classList.contains("is-shimmering")) {
+        card.classList.add("is-shimmering");
+      }
+    });
+    card.addEventListener("animationend", (e) => {
+      if (e.animationName === "shimmerSweep") {
+        card.classList.remove("is-shimmering");
+      }
+    });
+  });
+
   requestAnimationFrame(updatePopularArrowsVisibility);
 }
 
@@ -669,10 +761,11 @@ function updatePopularArrowsVisibility() {
   prevBtn.style.display = scroller.scrollLeft > 10 ? "flex" : "none";
   nextBtn.style.display = scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 10 ? "flex" : "none";
 }
-
 function renderFilteredAllBeats() {
   const grid = document.getElementById("allBeatsGrid");
   const heading = document.getElementById("allBeatsHeading");
+  const pagBar = document.getElementById("allBeatsPagination");
+  const countLabel = document.getElementById("catalogCountLabel");
   if (!grid || !heading) return;
 
   const t = getLangData();
@@ -698,20 +791,101 @@ function renderFilteredAllBeats() {
     return true;
   });
 
+  // Сортировка битов
+  filtered.sort((a, b) => {
+    if (STATE.sortBy === "oldest") return a.id - b.id;
+    if (STATE.sortBy === "bpm-asc") return (a.bpm || 0) - (b.bpm || 0);
+    if (STATE.sortBy === "bpm-desc") return (b.bpm || 0) - (a.bpm || 0);
+    return b.id - a.id; // newest по умолчанию
+  });
+
+  if (countLabel) {
+    countLabel.textContent = (t.catalogCountFormat || "Найдено битов: {count}").replace("{count}", filtered.length);
+  }
+
   STATE.queue = filtered.map((b) => b.id);
 
   if (filtered.length === 0) {
     const emptyText = STATE.showOnlyFavs
       ? t.emptyFavorites || "В избранном пока нет битов."
       : t.emptyCatalog || "По вашему запросу биты не найдены.";
-    grid.innerHTML = `<div style="color: var(--text-sub); padding: 16px 0; text-align: center;">${escapeHtml(emptyText)}</div>`;
+    grid.innerHTML = `<div style="color: var(--text-sub); padding: 16px 0; text-align: center; grid-column: 1 / -1;">${escapeHtml(emptyText)}</div>`;
+    if (pagBar) pagBar.innerHTML = "";
     return;
   }
 
-  grid.innerHTML = filtered.map((beat) => createStandardTrackRowHtml(beat)).join("");
+  const perPage = window.innerWidth <= 768 ? 6 : 18;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+  if (STATE.currentPage > totalPages) STATE.currentPage = totalPages;
+  if (STATE.currentPage < 1) STATE.currentPage = 1;
+
+  const startIdx = (STATE.currentPage - 1) * perPage;
+  const pageItems = filtered.slice(startIdx, startIdx + perPage);
+
+  grid.innerHTML = pageItems.map((beat) => createStandardTrackRowHtml(beat)).join("");
+  renderPaginationBar(totalPages);
+}
+
+function playRandomBeatFromCatalog() {
+  const pool = STATE.queue.length ? STATE.queue : STATE.beats.map((b) => b.id);
+  if (!pool.length) return;
+  const candidates = pool.length > 1 ? pool.filter((id) => id !== STATE.currentBeatId) : pool;
+  const randomId = candidates[Math.floor(Math.random() * candidates.length)];
+
+  if (STATE.currentBeatId !== randomId) {
+    togglePlayBeat(randomId);
+  } else if (!STATE.isPlaying) {
+    togglePlayBeat(randomId);
+  }
+  openBeatDrawer(randomId, false);
+}
+
+function renderPaginationBar(totalPages) {
+  const pagBar = document.getElementById("allBeatsPagination");
+  if (!pagBar) return;
+
+  if (totalPages <= 1) {
+    pagBar.innerHTML = "";
+    return;
+  }
+
+  const cur = STATE.currentPage;
+  const pages = [];
+
+  for (let i = 1; i <= totalPages; i++) {
+    if (i === 1 || i === totalPages || (i >= cur - 1 && i <= cur + 1)) {
+      pages.push(i);
+    } else if (pages[pages.length - 1] !== "...") {
+      pages.push("...");
+    }
+  }
+
+  let html = `<button type="button" class="page-btn" data-page="${cur - 1}" ${cur === 1 ? "disabled" : ""}>←</button>`;
+
+  pages.forEach((p) => {
+    if (p === "...") {
+      html += `<span class="page-dots">...</span>`;
+    } else {
+      html += `<button type="button" class="page-btn ${p === cur ? "active" : ""}" data-page="${p}">${p}</button>`;
+    }
+  });
+
+  html += `<button type="button" class="page-btn" data-page="${cur + 1}" ${cur === totalPages ? "disabled" : ""}>→</button>`;
+  pagBar.innerHTML = html;
+
+  pagBar.querySelectorAll("[data-page]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.disabled) return;
+      STATE.currentPage = Number(btn.dataset.page);
+      renderFilteredAllBeats();
+      syncPlayIconsEverywhere();
+      document.getElementById("allBeatsSection")?.scrollIntoView({ behavior: "smooth" });
+    });
+  });
 }
 
 function createStandardTrackRowHtml(beat) {
+  const t = getLangData();
   const isFav = STATE.favorites.includes(beat.id);
   const isCurrentPlaying = STATE.currentBeatId === beat.id && STATE.isPlaying;
   const metaParts = [beat.genre, beat.bpm ? `${beat.bpm} BPM` : "", beat.key, beat.detune].filter(Boolean);
@@ -750,9 +924,9 @@ function createStandardTrackRowHtml(beat) {
           class="sq-btn"
           data-action="open-info"
           data-beat-id="${beat.id}"
-          title="Выбрать лицензию"
+          title="${escapeHtml(t.titleChooseLicense || "Выбрать лицензию")}"
         >
-          <img src="icons/cart.png" alt="В корзину" class="custom-icon" />
+          <img src="icons/cart.png" alt="Cart" class="custom-icon" />
         </button>
 
         <button
@@ -760,7 +934,7 @@ function createStandardTrackRowHtml(beat) {
           class="sq-btn ${isFav ? "liked" : ""}"
           data-action="toggle-fav"
           data-beat-id="${beat.id}"
-          title="В избранное"
+          title="${escapeHtml(t.titleAddFav || "В избранное")}"
         >
           <img
             src="${isFav ? "icons/heart-active.png" : "icons/heart.png"}"
@@ -780,6 +954,7 @@ function searchByHashtag(tagText) {
 
   STATE.showOnlyFavs = false;
   STATE.searchQuery = clean;
+  STATE.currentPage = 1;
   if (searchInp) searchInp.value = `#${clean}`;
   if (clearBtn) clearBtn.style.display = clean ? "flex" : "none";
 
@@ -787,7 +962,6 @@ function searchByHashtag(tagText) {
   renderAllSections();
   document.getElementById("allBeatsSection")?.scrollIntoView({ behavior: "smooth" });
 }
-
 function toggleModal(modalId, onBeforeOpen) {
   const el = document.getElementById(modalId);
   if (!el) return;
@@ -847,11 +1021,15 @@ function openBeatDrawer(beatId, allowToggle = true) {
       const rubPrice = (beat.prices && beat.prices[tier]) || CONFIG.defaultPrices[tier];
       const licInfo = (t.licenses && t.licenses[tier]) || { name: tier, desc: "" };
       const inCart = STATE.cart.some((item) => item.beatId === beat.id && item.tier === tier);
+      const isWavPopular = tier === "WAV";
+      const popularBadgeHtml = isWavPopular
+        ? `<span class="popular-choice-badge">${escapeHtml(t.popularChoiceBadge || "Популярный выбор")}</span>`
+        : "";
 
       return `
-        <div class="lic-box">
+        <div class="lic-box ${isWavPopular ? "popular-choice" : ""}">
           <div class="lic-info-col">
-            <div class="lic-title-text">${escapeHtml(licInfo.name)}</div>
+            <div class="lic-title-text">${escapeHtml(licInfo.name)}${popularBadgeHtml}</div>
             <div class="lic-desc-text">${escapeHtml(licInfo.desc)}</div>
           </div>
           <div class="lic-buy-col">
@@ -871,7 +1049,8 @@ function openBeatDrawer(beatId, allowToggle = true) {
     .join("");
 
   licListEl.querySelectorAll("[data-toggle-cart-beat]").forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
       toggleCartItem(Number(btn.dataset.toggleCartBeat), btn.dataset.toggleCartTier);
       openBeatDrawer(beat.id, false);
     });
@@ -934,7 +1113,6 @@ function syncBeatDrawerControls(beatId) {
   }
   if (favText) favText.textContent = isFav ? t.btnInFavorites || "В избранном" : t.toFavBtn || "В избранное";
 }
-
 function renderPriceListContent() {
   const t = getLangData();
   const container = document.getElementById("priceListContainer");
@@ -991,7 +1169,6 @@ function openDemoDownloadModal(beatId) {
 
   openModal("demoModal");
 }
-
 function toggleFavorite(beatId) {
   const id = Number(beatId);
   const idx = STATE.favorites.indexOf(id);
@@ -1090,21 +1267,54 @@ function renderCart() {
   const listEl = document.getElementById("cartItemsList");
   const summaryEl = document.getElementById("cartSummaryBox");
   const promoBox = document.getElementById("promoCodeSection");
-  const checkoutBtn = document.getElementById("checkoutBtn");
-  if (!listEl || !summaryEl) return;
+  const footerBtns = document.getElementById("cartFooterBtns");
+  if (!listEl || !summaryEl || !footerBtns) return;
 
   if (STATE.cart.length === 0) {
-    listEl.innerHTML = `<p style="color: var(--text-sub); padding: 12px 0;">${escapeHtml(
-      t.cartEmptyText || "Ваша корзина пуста."
-    )}</p>`;
+    listEl.innerHTML = `
+      <div class="empty-cart-state">
+        <div class="empty-cart-circle">
+          <img src="icons/empty-cart.png" alt="Пустая корзина" />
+        </div>
+        <div class="empty-cart-title">${escapeHtml(t.cartEmptyText || "Ваша корзина пуста")}</div>
+        <div class="empty-cart-sub">${escapeHtml(t.cartEmptySub || "Выберите понравившийся бит в каталоге и добавьте нужную лицензию.")}</div>
+      </div>
+    `;
     promoBox.style.display = "none";
+    summaryEl.style.display = "none";
     summaryEl.innerHTML = "";
-    checkoutBtn.disabled = true;
+
+    footerBtns.classList.add("centered");
+    footerBtns.innerHTML = `
+      <button class="pill-btn bordeaux" id="emptyCartGoCatalogBtn" type="button">
+        ${escapeHtml(t.goToCatalogBtn || "Перейти в каталог")}
+      </button>
+    `;
+    document.getElementById("emptyCartGoCatalogBtn")?.addEventListener("click", () => {
+      closeModal("cartModal");
+      document.getElementById("allBeatsSection")?.scrollIntoView({ behavior: "smooth" });
+    });
     return;
   }
 
   promoBox.style.display = "block";
-  checkoutBtn.disabled = false;
+  summaryEl.style.display = "flex";
+  footerBtns.classList.remove("centered");
+  footerBtns.innerHTML = `
+    <button class="pill-btn" id="clearCartBtn" type="button">${escapeHtml(t.clearBtn || "Очистить")}</button>
+    <button class="pill-btn bordeaux" id="checkoutBtn" type="button">${escapeHtml(t.checkoutBtn || "Оплатить заказ")}</button>
+  `;
+
+  document.getElementById("clearCartBtn")?.addEventListener("click", () => {
+    STATE.cart = [];
+    STATE.appliedPromo = null;
+    saveCart();
+    const drawer = document.getElementById("beatDrawer");
+    if (drawer && drawer.classList.contains("open") && drawer.dataset.activeBeatId) {
+      openBeatDrawer(Number(drawer.dataset.activeBeatId), false);
+    }
+  });
+  document.getElementById("checkoutBtn")?.addEventListener("click", handleCheckout);
 
   let subtotalRub = 0;
   listEl.innerHTML = STATE.cart
@@ -1119,8 +1329,8 @@ function renderCart() {
           </div>
           <div style="display: flex; align-items: center; gap: 10px;">
             <span style="font-weight: 700; white-space: nowrap;">${escapeHtml(formatPrice(item.rubPrice))}</span>
-            <button type="button" class="circle-icon-btn sm-close" data-remove-cart="${idx}" title="Удалить">
-              <img src="icons/close.png" alt="Удалить" class="custom-icon" />
+            <button type="button" class="circle-icon-btn sm-close" data-remove-cart="${idx}" title="${escapeHtml(t.titleRemove || "Удалить")}">
+              <img src="icons/close.png" alt="Remove" class="custom-icon" />
             </button>
           </div>
         </div>
@@ -1129,7 +1339,8 @@ function renderCart() {
     .join("");
 
   listEl.querySelectorAll("[data-remove-cart]").forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
       removeFromCart(Number(btn.dataset.removeCart));
       const drawer = document.getElementById("beatDrawer");
       if (drawer && drawer.classList.contains("open") && drawer.dataset.activeBeatId) {
@@ -1179,7 +1390,6 @@ function handleCheckout() {
 
   window.location.href = CONFIG.robokassa.merchantLogin ? "success.html" : "success.html?demo_pay=1";
 }
-
 function updateRangeVisuals(rangeEl) {
   if (!rangeEl) return;
   const min = Number(rangeEl.min) || 0;
@@ -1189,7 +1399,7 @@ function updateRangeVisuals(rangeEl) {
   rangeEl.style.setProperty("--val", `${percent}%`);
 }
 
-function attachSpotifyRangeHover(rangeEl) {
+function attachSpotifyRangeHover(rangeEl, onHoverRatio) {
   if (!rangeEl) return;
   updateRangeVisuals(rangeEl);
 
@@ -1197,6 +1407,7 @@ function attachSpotifyRangeHover(rangeEl) {
     const rect = rangeEl.getBoundingClientRect();
     const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
     rangeEl.style.setProperty("--hover-val", `${ratio * 100}%`);
+    if (typeof onHoverRatio === "function") onHoverRatio(ratio);
   });
 
   rangeEl.addEventListener("mouseleave", () => {
@@ -1210,12 +1421,18 @@ function initAudioPlayer() {
   const audio = document.getElementById("mainAudio");
   const seekBar = document.getElementById("spSeekBar");
   const volBar = document.getElementById("spVolumeBar");
+  const hoverTimeEl = document.getElementById("spHoverTime");
   if (!audio || !seekBar || !volBar) return;
 
   audio.volume = Number(volBar.value) || 0.85;
   STATE.lastVolumeBeforeMute = audio.volume;
 
-  attachSpotifyRangeHover(seekBar);
+  attachSpotifyRangeHover(seekBar, (ratio) => {
+    if (!hoverTimeEl) return;
+    hoverTimeEl.style.left = `${ratio * 100}%`;
+    const previewSec = Number.isFinite(audio.duration) ? ratio * audio.duration : 0;
+    hoverTimeEl.textContent = formatTime(previewSec);
+  });
   attachSpotifyRangeHover(volBar);
 
   audio.addEventListener("timeupdate", () => {
@@ -1250,7 +1467,6 @@ function initAudioPlayer() {
     syncVolumeIcon();
   });
 }
-
 function togglePlayBeat(beatId) {
   const id = Number(beatId);
   const beat = STATE.beats.find((b) => b.id === id);
@@ -1378,7 +1594,6 @@ function formatTime(sec) {
   const s = Math.floor(sec % 60);
   return `${m}:${s < 10 ? "0" : ""}${s}`;
 }
-
 function populateFilterDropdowns() {
   const genreSel = document.getElementById("genreFilter");
   const keySel = document.getElementById("keyFilter");
@@ -1405,14 +1620,18 @@ function populateFilterDropdowns() {
 function resetAllFilters() {
   STATE.showOnlyFavs = false;
   STATE.searchQuery = "";
+  STATE.sortBy = "newest";
   STATE.selectedGenre = "";
   STATE.selectedKey = "";
   STATE.selectedBpm = "";
+  STATE.currentPage = 1;
 
   const searchInp = document.getElementById("searchInput");
   if (searchInp) searchInp.value = "";
   const clearBtn = document.getElementById("clearSearchBtn");
   if (clearBtn) clearBtn.style.display = "none";
+  const sortSel = document.getElementById("sortFilter");
+  if (sortSel) sortSel.value = "newest";
   const gSel = document.getElementById("genreFilter");
   if (gSel) gSel.value = "";
   const kSel = document.getElementById("keyFilter");
@@ -1433,16 +1652,26 @@ function initEventListeners() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
+  document.getElementById("navCatalogBtn")?.addEventListener("click", () => {
+    document.getElementById("allBeatsSection")?.scrollIntoView({ behavior: "smooth" });
+  });
+
+  document.getElementById("navFaqBtn")?.addEventListener("click", () => {
+    document.getElementById("faqSection")?.scrollIntoView({ behavior: "smooth" });
+  });
+
   const searchInput = document.getElementById("searchInput");
   const clearSearchBtn = document.getElementById("clearSearchBtn");
   searchInput?.addEventListener("input", () => {
     STATE.searchQuery = searchInput.value.trim();
+    STATE.currentPage = 1;
     if (clearSearchBtn) clearSearchBtn.style.display = STATE.searchQuery ? "flex" : "none";
     renderAllSections();
   });
   clearSearchBtn?.addEventListener("click", () => {
     if (searchInput) searchInput.value = "";
     STATE.searchQuery = "";
+    STATE.currentPage = 1;
     clearSearchBtn.style.display = "none";
     renderAllSections();
   });
@@ -1452,6 +1681,7 @@ function initEventListeners() {
   });
   document.getElementById("toggleFavFilterBtn")?.addEventListener("click", () => {
     STATE.showOnlyFavs = !STATE.showOnlyFavs;
+    STATE.currentPage = 1;
     updateHeaderBadges();
     renderAllSections();
   });
@@ -1466,7 +1696,6 @@ function initEventListeners() {
     langDropdownMenu?.classList.toggle("open");
   });
 
-  // Глобальный клик: теги, закрытие меню языков и закрытие правой панели при клике мимо
   document.addEventListener("click", (e) => {
     const tagBtn = e.target.closest("[data-tag-search]");
     if (tagBtn) {
@@ -1479,13 +1708,16 @@ function initEventListeners() {
       langDropdownMenu?.classList.remove("open");
     }
 
+    if (!document.body.contains(e.target)) return;
+
     const drawer = document.getElementById("beatDrawer");
     if (drawer && drawer.classList.contains("open")) {
       const clickedInsideDrawer = e.target.closest("#beatDrawer");
       const clickedBeatAction = e.target.closest("[data-action]");
       const clickedPlayer = e.target.closest("#spotifyPlayer");
       const clickedModal = e.target.closest(".modal-backdrop");
-      if (!clickedInsideDrawer && !clickedBeatAction && !clickedPlayer && !clickedModal) {
+      const clickedRandomBtn = e.target.closest("#randomBeatBtn");
+      if (!clickedInsideDrawer && !clickedBeatAction && !clickedPlayer && !clickedModal && !clickedRandomBtn) {
         closeBeatDrawer();
       }
     }
@@ -1493,13 +1725,11 @@ function initEventListeners() {
 
   document.getElementById("carPrevBtn")?.addEventListener("click", () => {
     if (STATE.isCarouselMoving) return;
-    STATE.isCarouselMoving = true;
     moveCarouselTo(STATE.carouselIndex - 1, true);
     startCarouselAutoplay();
   });
   document.getElementById("carNextBtn")?.addEventListener("click", () => {
     if (STATE.isCarouselMoving) return;
-    STATE.isCarouselMoving = true;
     moveCarouselTo(STATE.carouselIndex + 1, true);
     startCarouselAutoplay();
   });
@@ -1513,18 +1743,27 @@ function initEventListeners() {
   });
   popScroller?.addEventListener("scroll", updatePopularArrowsVisibility);
 
+  document.getElementById("sortFilter")?.addEventListener("change", (e) => {
+    STATE.sortBy = e.target.value;
+    STATE.currentPage = 1;
+    renderAllSections();
+  });
   document.getElementById("genreFilter")?.addEventListener("change", (e) => {
     STATE.selectedGenre = e.target.value;
+    STATE.currentPage = 1;
     renderAllSections();
   });
   document.getElementById("keyFilter")?.addEventListener("change", (e) => {
     STATE.selectedKey = e.target.value;
+    STATE.currentPage = 1;
     renderAllSections();
   });
   document.getElementById("bpmFilter")?.addEventListener("input", (e) => {
     STATE.selectedBpm = e.target.value.trim();
+    STATE.currentPage = 1;
     renderAllSections();
   });
+  document.getElementById("randomBeatBtn")?.addEventListener("click", playRandomBeatFromCatalog);
   document.getElementById("resetFiltersBtn")?.addEventListener("click", resetAllFilters);
 
   document.querySelector(".main-wrap")?.addEventListener("click", (e) => {
@@ -1540,7 +1779,6 @@ function initEventListeners() {
     else if (action === "toggle-fav") toggleFavorite(beatId);
     else if (action === "open-info") openBeatDrawer(beatId, true);
   });
-
   document.getElementById("closeBeatDrawerBtn")?.addEventListener("click", closeBeatDrawer);
   document.getElementById("bmShareBtn")?.addEventListener("click", () => {
     const id = Number(document.getElementById("beatDrawer").dataset.activeBeatId);
@@ -1564,16 +1802,6 @@ function initEventListeners() {
   });
 
   document.getElementById("applyPromoBtn")?.addEventListener("click", applyPromoCode);
-  document.getElementById("clearCartBtn")?.addEventListener("click", () => {
-    STATE.cart = [];
-    STATE.appliedPromo = null;
-    saveCart();
-    const drawer = document.getElementById("beatDrawer");
-    if (drawer && drawer.classList.contains("open") && drawer.dataset.activeBeatId) {
-      openBeatDrawer(Number(drawer.dataset.activeBeatId), false);
-    }
-  });
-  document.getElementById("checkoutBtn")?.addEventListener("click", handleCheckout);
 
   document.querySelectorAll("[data-close-modal]").forEach((btn) => {
     btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
@@ -1591,6 +1819,7 @@ function initEventListeners() {
   });
   document.getElementById("footerFavLink")?.addEventListener("click", () => {
     STATE.showOnlyFavs = true;
+    STATE.currentPage = 1;
     updateHeaderBadges();
     renderAllSections();
     document.getElementById("allBeatsSection")?.scrollIntoView({ behavior: "smooth" });
@@ -1652,4 +1881,3 @@ function initEventListeners() {
     syncVolumeIcon();
   });
 }
-

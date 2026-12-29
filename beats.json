@@ -124,5 +124,59 @@
       "TRACKOUT": 4000,
       "EXCLUSIVE": 11000
     }
+  },
+  {
+    "id": 8,
+    "title": "extra",
+    "genre": "HyperPop",
+    "bpm": 46,
+    "key": "Fm",
+    "detune": "",
+    "hashtags": ["emo rap", "atmospheric", "melodic"],
+    "popularRank": 8,
+    "cover": "covers/extra.jpg",
+    "audio": "audio/extra.mp3",
+    "prices": {
+      "MP3": 500,
+      "WAV": 2000,
+      "TRACKOUT": 4000,
+      "EXCLUSIVE": 11000
+    }
+  },
+  {
+    "id": 9,
+    "title": "carnival",
+    "genre": "HyperPop",
+    "bpm": 46,
+    "key": "Fm",
+    "detune": "",
+    "hashtags": ["emo rap", "atmospheric", "melodic"],
+    "popularRank": 9,
+    "cover": "covers/carnival.jpg",
+    "audio": "audio/carnival.mp3",
+    "prices": {
+      "MP3": 500,
+      "WAV": 2000,
+      "TRACKOUT": 4000,
+      "EXCLUSIVE": 11000
+    }
+  },
+  {
+    "id": 10,
+    "title": "carnival",
+    "genre": "HyperPop",
+    "bpm": 46,
+    "key": "Fm",
+    "detune": "",
+    "hashtags": ["emo rap", "atmospheric", "melodic"],
+    "popularRank": 10,
+    "cover": "covers/Maniac.jpg",
+    "audio": "audio/Maniac.wav",
+    "prices": {
+      "MP3": 500,
+      "WAV": 2000,
+      "TRACKOUT": 4000,
+      "EXCLUSIVE": 11000
+    }
   }
 ]
