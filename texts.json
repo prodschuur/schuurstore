@@ -8,6 +8,7 @@
     "newBeatsTitle": "Новые биты",
     "popularTitle": "Популярное",
     "allBeatsTitle": "Все биты",
+    "faqTitle": "Частые вопросы",
     "sectionFavorites": "Избранные биты",
     "allGenres": "Все жанры",
     "allKeys": "Все тональности",
@@ -18,6 +19,7 @@
     "newBadge": "Новый",
     "btnOpenBeatInfo": "Открыть инфу о бите →",
     "beatInfoModalTitle": "Информация о бите",
+    "linkCopiedToast": "Ссылка на бит скопирована",
     "listenBtn": "Слушать",
     "btnPause": "Пауза",
     "downloadDemoBtn": "Скачать демо",
@@ -26,7 +28,7 @@
     "chooseLicenseTitle": "Выберите лицензию:",
     "btnBuyNow": "Купить",
     "btnInCart": "В корзине",
-    "afterPayNotice": "<strong>После оплаты:</strong> на почту придет чек с названием бита и лицензии, а сайт откроет страницу с прямым контактом для получения чистых файлов.",
+    "afterPayNotice": "<strong>После оплаты:</strong> на почту придет чек с названием бита и лицензии, а сайт откроет страницу с прямым контактом для получения файлов (фирменный войстег в начале бита сохраняется во всех лицензиях).",
     "priceModalTitle": "Прайс-лист и условия лицензий",
     "demoModalTitle": "Условия скачивания демо",
     "demoRulesHtml": "<ul><li><strong>Обязательный кредит:</strong> при публикации трека на любых площадках необходимо указывать автора — <strong>Prod. by schuur</strong>.</li><li><strong>Запрет коммерции:</strong> бесплатная демо-версия предназначена только для ознакомления и записи демо. Загрузка на Spotify, Apple Music, Яндекс Музыку и монетизация запрещены без покупки лицензии.</li></ul>",
@@ -45,6 +47,24 @@
     "cartTotalLabel": "Итого к оплате:",
     "clearBtn": "Очистить",
     "checkoutBtn": "Оплатить заказ",
+    "faq": [
+      {
+        "q": "Остаётся ли войстег после покупки лицензии?",
+        "a": "Во всех лицензиях (включая WAV, Trackout и Exclusive) убираются периодические защитные теги демо-версии, но один фирменный войстег продюсера в самом начале бита сохраняется как авторский знак."
+      },
+      {
+        "q": "Можно ли выкладывать трек на Яндекс Музыку, Spotify и VK Музыку?",
+        "a": "Да, при покупке любой лицензии (MP3, WAV, Trackout или Exclusive) вы получаете официальное право на дистрибуцию трека на все цифровые площадки в рамках лимита стримов выбранного тарифа."
+      },
+      {
+        "q": "В чём разница между WAV и Trackout (Stems)?",
+        "a": "WAV Лизинг включает общий сведённый стереофайл высокого качества (24-bit WAV) и MP3. Trackout Лизинг дополнительно даёт архив со всеми отдельными дорожками инструментов (Stems) для детального сведения вашего вокала с битом на студии, а также снимает лимит на прослушивания."
+      },
+      {
+        "q": "Как быстро я получу файлы после оплаты?",
+        "a": "Сразу после оплаты сайт откроет страницу с прямой ссылкой на Telegram продюсера — отправьте туда скриншот или чек об оплате, и файлы будут отправлены вам в течение 24 часов (обычно в течение 15–30 минут)."
+      }
+    ],
     "footerTagline": "Официальный каталог битов",
     "footerNavTitle": "Разделы",
     "footerDocsTitle": "Документы",
@@ -76,8 +96,8 @@
       }
     },
     "documents": {
-      "offer": "<p>Настоящий документ является официальным предложением самозанятого (плательщика НПД) <strong>[ВПИШИ СВОИ ФИО]</strong> (ИНН: <strong>[ВПИШИ СВОЙ ИНН]</strong>), именуемого далее «Правообладатель», заключить лицензионный договор на условиях выбранного тарифа на сайте <strong>schuur-store</strong>.</p><h4>1. Предмет договора</h4><p>Правообладатель предоставляет Покупателю простую (неисключительную) или исключительную лицензию на использование выбранного музыкального бита в объеме, указанном в описании тарифа на сайте.</p><h4>2. Порядок оплаты и передачи файлов</h4><p>После подтверждения оплаты сайт открывает Покупателю прямой контакт Правообладателя в Telegram для передачи электронного чека, после чего Правообладатель отправляет чистые аудиофайлы без защитных голосовых меток (войстегов) в течение 24 часов.</p><h4>3. Контакты</h4><p>E-mail: prodschuur@gmail.com | Telegram-канал: @prodschuur</p>",
-      "licenses": "<p><strong>MP3 Лизинг (500 ₽):</strong> неисключительное право на выпуск трека до 10 000 прослушиваний на стриминговых платформах. Файл MP3 320 kbps без войстегов.</p><p><strong>WAV Лизинг (2 000 ₽):</strong> неисключительное право до 100 000 стримов. Файлы WAV 24-bit и MP3 без войстегов.</p><p><strong>Trackout Лизинг (4 000 ₽):</strong> неисключительное право без ограничений по стримам. Архив со всеми дорожками (Stems) + WAV + MP3.</p><p><strong>Эксклюзив (от 10 000 ₽):</strong> полный выкуп прав на бит. Бит навсегда удаляется из каталога. Передаются все исходные дорожки, WAV и MP3.</p>",
+      "offer": "<p>Настоящий документ является официальным предложением самозанятого (плательщика НПД) <strong>[ВПИШИ СВОИ ФИО]</strong> (ИНН: <strong>[ВПИШИ СВОЙ ИНН]</strong>), именуемого далее «Правообладатель», заключить лицензионный договор на условиях выбранного тарифа на сайте <strong>schuur-store</strong>.</p><h4>1. Предмет договора</h4><p>Правообладатель предоставляет Покупателю простую (неисключительную) или исключительную лицензию на использование выбранного музыкального бита в объеме, указанном в описании тарифа на сайте.</p><h4>2. Порядок оплаты и передачи файлов</h4><p>После подтверждения оплаты сайт открывает Покупателю прямой контакт Правообладателя в Telegram для передачи электронного чека, после чего Правообладатель отправляет аудиофайлы выбранного тарифа (с сохранением одного фирменного войстега в начале бита) в течение 24 часов.</p><h4>3. Контакты</h4><p>E-mail: prodschuur@gmail.com | Telegram-канал: @prodschuur</p>",
+      "licenses": "<p><strong>MP3 Лизинг (500 ₽):</strong> неисключительное право на выпуск трека до 10 000 прослушиваний на стриминговых платформах. Файл MP3 320 kbps (сохраняется один фирменный войстег в начале бита).</p><p><strong>WAV Лизинг (2 000 ₽):</strong> неисключительное право до 100 000 стримов. Файлы WAV 24-bit и MP3.</p><p><strong>Trackout Лизинг (4 000 ₽):</strong> неисключительное право без ограничений по стримам. Архив со всеми дорожками (Stems) + WAV + MP3.</p><p><strong>Эксклюзив (от 10 000 ₽):</strong> полный выкуп прав на бит. Бит навсегда удаляется из каталога. Передаются все исходные дорожки, WAV и MP3.</p>",
       "refund": "<p>Оплата производится онлайн. После передачи цифровых аудиофайлов надлежащего качества возврат денежных средств не производится, так как цифровой контент не подлежит возврату после предоставления доступа к нему.</p><p>Если возникла ошибка при оплате или не пришли файлы в течение 24 часов, напишите на почту: <strong>prodschuur@gmail.com</strong>.</p>"
     }
   },
@@ -90,6 +110,7 @@
     "newBeatsTitle": "New Beats",
     "popularTitle": "Popular",
     "allBeatsTitle": "All Beats",
+    "faqTitle": "Frequently Asked Questions",
     "sectionFavorites": "Favorite Beats",
     "allGenres": "All Genres",
     "allKeys": "All Keys",
@@ -100,6 +121,7 @@
     "newBadge": "New",
     "btnOpenBeatInfo": "Open beat info →",
     "beatInfoModalTitle": "Beat Information",
+    "linkCopiedToast": "Beat link copied to clipboard",
     "listenBtn": "Listen",
     "btnPause": "Pause",
     "downloadDemoBtn": "Download Demo",
@@ -108,7 +130,7 @@
     "chooseLicenseTitle": "Choose a license:",
     "btnBuyNow": "Buy",
     "btnInCart": "In Cart",
-    "afterPayNotice": "<strong>After payment:</strong> you will receive an email receipt with the beat and license name, and the site will reveal the direct contact link to receive your untagged files.",
+    "afterPayNotice": "<strong>After payment:</strong> you will receive an email receipt with the beat and license name, and the site will reveal the direct contact link to receive your files (a single producer tag at the intro remains in all licenses).",
     "priceModalTitle": "Price List & License Terms",
     "demoModalTitle": "Demo Download Terms",
     "demoRulesHtml": "<ul><li><strong>Mandatory Credit:</strong> you must credit <strong>Prod. by schuur</strong> when uploading your demo anywhere.</li><li><strong>Non-Commercial Use Only:</strong> free demo is strictly for evaluation and recording demos. Uploading to Spotify, Apple Music, or monetizing without a license is prohibited.</li></ul>",
@@ -127,6 +149,24 @@
     "cartTotalLabel": "Total:",
     "clearBtn": "Clear",
     "checkoutBtn": "Checkout",
+    "faq": [
+      {
+        "q": "Does the producer voice tag stay after purchase?",
+        "a": "All purchased licenses remove the repeating protective demo tags, while keeping a single signature producer tag at the very beginning of the beat."
+      },
+      {
+        "q": "Can I release my song on Spotify and Apple Music?",
+        "a": "Yes, every license grants official distribution rights across all streaming platforms within the stream limit of your chosen tier."
+      },
+      {
+        "q": "What is the difference between WAV and Trackout (Stems)?",
+        "a": "WAV Lease includes the stereo 24-bit WAV + MP3 files. Trackout Lease includes all individual multi-track stems for professional vocal mixing plus unlimited streams."
+      },
+      {
+        "q": "How fast will I receive my files after checkout?",
+        "a": "Immediately after payment, the confirmation page reveals the producer's direct Telegram contact. Send your receipt there to receive your files within 24 hours."
+      }
+    ],
     "footerTagline": "Official Beat Catalog",
     "footerNavTitle": "Sections",
     "footerDocsTitle": "Documents",
@@ -158,9 +198,9 @@
       }
     },
     "documents": {
-      "offer": "<p>This document is an official public offer of <strong>schuur-store</strong> to conclude a license agreement under the selected tariff.</p><h4>1. Subject</h4><p>The Licensor grants the Buyer a non-exclusive or exclusive license to use the selected musical beat according to the chosen tier.</p><h4>2. Delivery</h4><p>After payment confirmation, the site provides the direct Telegram contact to send your receipt and receive untagged audio files within 24 hours.</p>",
-      "licenses": "<p><strong>MP3 Lease:</strong> up to 10,000 streams. Untagged 320 kbps MP3 file.</p><p><strong>WAV Lease:</strong> up to 100,000 streams. Untagged 24-bit WAV + MP3.</p><p><strong>Trackout Lease:</strong> unlimited streams. Full tracked-out stems + WAV + MP3.</p><p><strong>Exclusive Rights:</strong> full buyout, unlimited streams, beat removed from catalog.</p>",
-      "refund": "<p>All digital beat purchases are final and non-refundable once the untagged files have been delivered.</p>"
+      "offer": "<p>This document is an official public offer of <strong>schuur-store</strong> to conclude a license agreement under the selected tariff.</p><h4>1. Subject</h4><p>The Licensor grants the Buyer a non-exclusive or exclusive license to use the selected musical beat according to the chosen tier.</p><h4>2. Delivery</h4><p>After payment confirmation, the site provides the direct Telegram contact to send your receipt and receive your audio files within 24 hours.</p>",
+      "licenses": "<p><strong>MP3 Lease:</strong> up to 10,000 streams. 320 kbps MP3 file (single intro tag preserved).</p><p><strong>WAV Lease:</strong> up to 100,000 streams. 24-bit WAV + MP3.</p><p><strong>Trackout Lease:</strong> unlimited streams. Full tracked-out stems + WAV + MP3.</p><p><strong>Exclusive Rights:</strong> full buyout, unlimited streams, beat removed from catalog.</p>",
+      "refund": "<p>All digital beat purchases are final and non-refundable once the files have been delivered.</p>"
     }
   }
 }

@@ -7,11 +7,14 @@
 
   <link rel="icon" type="image/png" href="covers/favicon.png" />
   <link rel="apple-touch-icon" href="covers/favicon.png" />
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
+  <!-- Фоновое атмосферное свечение страницы -->
+  <div class="page-ambient-glow" aria-hidden="true"></div>
+
   <!-- =====================================================================
-       ШАПКА САЙТА (HEADER — ПОИСК СТРОГО ПО ЦЕНТРУ)
+       ШАПКА САЙТА (ПОИСК СТРОГО ПО ЦЕНТРУ, КНОПКИ ВСЕГДА СПРАВА)
        ===================================================================== -->
   <header class="site-header">
     <div class="header-left">
@@ -19,6 +22,7 @@
         <img src="covers/logo.png" alt="schuur-store" />
       </div>
     </div>
+
     <div class="header-center">
       <div class="search-pill">
         <img src="icons/search.png" alt="Поиск" class="custom-icon search-ico" />
@@ -70,8 +74,9 @@
       </a>
     </div>
   </header>
+
   <!-- =====================================================================
-       РЕКЛАМНАЯ КАРУСЕЛЬ (ПО ЦЕНТРУ, АВТОПРОКРУТКА 15 СЕК)
+       РЕКЛАМНАЯ КАРУСЕЛЬ
        ===================================================================== -->
   <section class="promo-section" id="promoSection">
     <div class="promo-viewport" id="promoViewport">
@@ -85,7 +90,7 @@
        ОСНОВНОЙ КОНТЕЙНЕР КАТАЛОГА
        ===================================================================== -->
   <main class="main-wrap">
-    <!-- 1. НОВЫЕ БИТЫ (3x2 по центру на ПК / 3 на телефоне, красный заголовок) -->
+    <!-- 1. НОВЫЕ БИТЫ (3x2 на ПК / 3 на телефоне) -->
     <section class="catalog-section" id="newBeatsSection">
       <div class="section-head centered">
         <h2 class="title-red" data-i18n="newBeatsTitle">Новые биты</h2>
@@ -93,7 +98,7 @@
       <div class="new-beats-grid-3x2" id="newBeatsGrid"></div>
     </section>
 
-    <!-- 2. ПОПУЛЯРНОЕ (золотой заголовок по центру, умные стрелки) -->
+    <!-- 2. ПОПУЛЯРНОЕ -->
     <section class="catalog-section" id="popularSection">
       <div class="section-head centered">
         <h2 class="title-gold" data-i18n="popularTitle">Популярное</h2>
@@ -104,7 +109,8 @@
         <button class="pop-arrow next" id="popNextBtn" type="button" aria-label="Прокрутить вправо" style="display: none;">❯</button>
       </div>
     </section>
-    <!-- 3. ВСЕ БИТЫ (белый заголовок по центру + фильтры) -->
+
+    <!-- 3. ВСЕ БИТЫ (центрированные на всю ширину) -->
     <section class="catalog-section" id="allBeatsSection">
       <div class="section-head centered">
         <h2 class="title-white" id="allBeatsHeading" data-i18n="allBeatsTitle">Все биты</h2>
@@ -131,9 +137,17 @@
 
       <div class="tracks-grid-responsive" id="allBeatsGrid"></div>
     </section>
+
+    <!-- 4. ЧАСТЫЕ ВОПРОСЫ (FAQ) -->
+    <section class="catalog-section faq-section" id="faqSection">
+      <div class="section-head centered">
+        <h2 class="title-white" data-i18n="faqTitle">Частые вопросы</h2>
+      </div>
+      <div class="faq-list" id="faqListContainer"></div>
+    </section>
   </main>
   <!-- =====================================================================
-       ПОДВАЛ САЙТА (FOOTER — БЕЗ ЛИЧНОГО TELEGRAM)
+       ПОДВАЛ САЙТА
        ===================================================================== -->
   <footer class="site-footer">
     <div class="footer-col footer-brand">
@@ -155,6 +169,7 @@
         </a>
       </div>
     </div>
+
     <div class="footer-col">
       <h4 data-i18n="footerNavTitle">Разделы</h4>
       <ul>
@@ -188,14 +203,27 @@
     <div class="drawer-inner-content">
       <div class="modal-head drawer-top-head">
         <h3 data-i18n="beatInfoModalTitle">Информация о бите</h3>
-        <button class="circle-icon-btn sm-close" id="closeBeatDrawerBtn" type="button" title="Закрыть">
-          <img src="icons/close.png" alt="Закрыть" class="custom-icon" />
-        </button>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <button class="circle-icon-btn sm-close" id="bmShareBtn" type="button" title="Поделиться битом">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+            </svg>
+          </button>
+
+          <button class="circle-icon-btn sm-close" id="closeBeatDrawerBtn" type="button" title="Закрыть">
+            <img src="icons/close.png" alt="Закрыть" class="custom-icon" />
+          </button>
+        </div>
       </div>
 
       <div class="drawer-cover-full">
         <img id="bmCover" src="" alt="Обложка бита" class="drawer-cover-img" />
       </div>
+
       <div class="drawer-body-padded">
         <h2 id="bmTitle" class="drawer-beat-title">-</h2>
         <p class="bm-specs" id="bmSpecs">-</p>
@@ -222,13 +250,13 @@
         <div id="bmLicensesList" class="bm-licenses-list"></div>
 
         <div class="pay-notice" id="bmAfterPayNotice" data-i18n="afterPayNotice">
-          <strong>После оплаты:</strong> на почту придет чек с названием бита и лицензии, а сайт откроет страницу с прямым контактом для получения чистых файлов.
+          <strong>После оплаты:</strong> на почту придет чек с названием бита и лицензии, а сайт откроет страницу с прямым контактом для получения файлов (фирменный войстег в начале бита сохраняется во всех лицензиях).
         </div>
       </div>
     </div>
   </aside>
   <!-- =====================================================================
-       МОДАЛЬНОЕ ОКНО: ПРАЙС-ЛИСТ (ИНФА | ЦЕНА)
+       МОДАЛЬНОЕ ОКНО: ПРАЙС-ЛИСТ
        ===================================================================== -->
   <div class="modal-backdrop" id="priceModal">
     <div class="modal-card">
@@ -241,8 +269,9 @@
       <div id="priceListContainer" class="price-table-list"></div>
     </div>
   </div>
+
   <!-- =====================================================================
-       МОДАЛЬНОЕ ОКНО: ДОКУМЕНТЫ (ОФЕРТА, ЛИЦЕНЗИРОВАНИЕ, ВОЗВРАТ)
+       МОДАЛЬНОЕ ОКНО: ДОКУМЕНТЫ
        ===================================================================== -->
   <div class="modal-backdrop" id="docModal">
     <div class="modal-card doc-modal-card">
@@ -283,6 +312,7 @@
       </div>
     </div>
   </div>
+
   <!-- =====================================================================
        МОДАЛЬНОЕ ОКНО: КОРЗИНА С ПРОМОКОДАМИ
        ===================================================================== -->
@@ -319,8 +349,12 @@
       </div>
     </div>
   </div>
+  <!-- Всплывающее уведомление (Toast) -->
+  <div class="toast-banner" id="toastBanner"></div>
+
   <!-- =====================================================================
-       НИЖНИЙ АУДИОПЛЕЕР В СТИЛЕ SPOTIFY (С РАЗМЫТОЙ ОБЛОЖКОЙ НА ФОНЕ)
+       НИЖНИЙ АУДИОПЛЕЕР В СТИЛЕ SPOTIFY (НА ТЕЛЕФОНЕ: PREV-PLAY-NEXT ПО ЦЕНТРУ,
+       ИЗБРАННОЕ СПРАВА, ПОЛЗУНОК НАД ПЛЕЕРОМ)
        ===================================================================== -->
   <div class="spotify-player" id="spotifyPlayer">
     <div class="sp-bg-blur" id="spBgBlur"></div>
@@ -331,7 +365,7 @@
         <div class="sp-track-title" id="spTitle">-</div>
         <div class="sp-track-sub" id="spSub">-</div>
       </div>
-      <button class="sp-heart-btn" id="spHeartBtn" type="button" title="В избранное">
+      <button class="sp-heart-btn desktop-only-heart" id="spHeartBtn" type="button" title="В избранное">
         <img src="icons/heart.png" alt="В избранное" class="custom-icon" id="spHeartIcon" />
       </button>
     </div>
@@ -366,6 +400,10 @@
       </div>
     </div>
     <div class="sp-right">
+      <button class="sp-heart-btn mobile-only-heart" id="spMobileHeartBtn" type="button" title="В избранное">
+        <img src="icons/heart.png" alt="В избранное" class="custom-icon" id="spMobileHeartIcon" />
+      </button>
+
       <button class="sp-ctrl-ico" id="spInfoBtn" type="button" title="Информация о бите">
         <img src="icons/info.png" alt="Инфо" class="custom-icon" />
       </button>
@@ -378,8 +416,7 @@
       </div>
     </div>
   </div>
-
   <audio id="mainAudio" preload="metadata"></audio>
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

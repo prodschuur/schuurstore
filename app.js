@@ -44,7 +44,8 @@ const STATE = {
   carouselSlides: [],
   carouselRealCount: 1,
   isCarouselMoving: false,
-  carouselTimer: null
+  carouselTimer: null,
+  toastTimer: null
 };
 
 function escapeHtml(str) {
@@ -55,6 +56,17 @@ function escapeHtml(str) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
+}
+
+function showToast(text) {
+  const toast = document.getElementById("toastBanner");
+  if (!toast) return;
+  toast.textContent = text;
+  toast.classList.add("show");
+  if (STATE.toastTimer) clearTimeout(STATE.toastTimer);
+  STATE.toastTimer = setTimeout(() => {
+    toast.classList.remove("show");
+  }, 2400);
 }
 
 function handleCoverError(imgEl) {
@@ -91,6 +103,10 @@ function setBlurBackground(elId, coverUrl) {
   el.style.backgroundImage = coverUrl ? `url("${coverUrl}")` : "none";
 }
 
+function renderEqHtml() {
+  return `<div class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></div>`;
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
   try {
     const cacheBust = `?v=${Date.now()}`;
@@ -117,15 +133,35 @@ document.addEventListener("DOMContentLoaded", async () => {
       hashtags: Array.isArray(beat.hashtags) ? beat.hashtags : []
     }));
 
+    preloadBannerImages();
     initEventListeners();
     populateFilterDropdowns();
     applyLanguage(STATE.lang);
     updateHeaderBadges();
     initAudioPlayer();
+
+    const params = new URLSearchParams(window.location.search);
+    const sharedBeatId = Number(params.get("beat"));
+    if (sharedBeatId && STATE.beats.some((b) => b.id === sharedBeatId)) {
+      openBeatDrawer(sharedBeatId, false);
+    }
   } catch (error) {
     console.error("Ошибка загрузки каталога:", error);
   }
 });
+
+function preloadBannerImages() {
+  if (!Array.isArray(STATE.banners)) return;
+  STATE.banners.forEach((banner) => {
+    if (!banner.images) return;
+    Object.values(banner.images).forEach((src) => {
+      if (src) {
+        const pre = new Image();
+        pre.src = src;
+      }
+    });
+  });
+}
 
 function getLangData() {
   return STATE.texts[STATE.lang] || STATE.texts.ru || {};
@@ -198,6 +234,7 @@ function applyLanguage(langCode) {
   renderLangDropdown();
   renderCarousel();
   renderAllSections();
+  renderFaqSection();
   renderCart();
 
   const drawer = document.getElementById("beatDrawer");
@@ -228,6 +265,42 @@ function renderLangDropdown() {
       e.stopPropagation();
       applyLanguage(btn.dataset.selectLang);
       menu.classList.remove("open");
+    });
+  });
+}
+
+function renderFaqSection() {
+  const section = document.getElementById("faqSection");
+  const container = document.getElementById("faqListContainer");
+  if (!section || !container) return;
+
+  const t = getLangData();
+  const faqList = Array.isArray(t.faq) ? t.faq : [];
+
+  if (faqList.length === 0) {
+    section.style.display = "none";
+    return;
+  }
+
+  section.style.display = "block";
+  container.innerHTML = faqList
+    .map(
+      (item, idx) => `
+        <div class="faq-item ${idx === 0 ? "open" : ""}">
+          <button type="button" class="faq-question">
+            <span>${escapeHtml(item.q)}</span>
+            <span class="faq-arrow">▼</span>
+          </button>
+          <div class="faq-answer">${escapeHtml(item.a)}</div>
+        </div>
+      `
+    )
+    .join("");
+
+  container.querySelectorAll(".faq-question").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const item = btn.closest(".faq-item");
+      item?.classList.toggle("open");
     });
   });
 }
@@ -271,7 +344,7 @@ function renderCarousel() {
       return `
         <${tag} class="promo-slide ${idx === 1 ? "is-center" : ""}" ${linkAttrs}>
           ${eridHtml}
-          <img src="${escapeHtml(imgSrc)}" alt="Promo banner" />
+          <img src="${escapeHtml(imgSrc)}" alt="Promo banner" decoding="sync" />
         </${tag}>
       `;
     })
@@ -302,7 +375,6 @@ function moveCarouselTo(newIndex, animate = true) {
 
   STATE.carouselIndex = newIndex;
 
-  // При мгновенной телепортации на клон отключаем transition у слайдов, чтобы баннер не прыгал
   if (!animate) {
     track.style.transition = "none";
     slides.forEach((s) => {
@@ -315,7 +387,6 @@ function moveCarouselTo(newIndex, animate = true) {
     });
   }
 
-  // Используем базовую ширину без CSS scale для точного центрирования
   const slideWidth = slides[0].offsetWidth;
   const viewportWidth = viewport.offsetWidth;
   const gap = 20;
@@ -389,6 +460,16 @@ function renderAllSections() {
   syncPlayIconsEverywhere();
 }
 
+function renderHashtagButtons(hashtags, limit = 8) {
+  return hashtags
+    .slice(0, limit)
+    .map((tag) => {
+      const cleanTag = String(tag).toLowerCase();
+      return `<button type="button" class="hash-pill" data-tag-search="${escapeHtml(cleanTag)}">#${escapeHtml(cleanTag)}</button>`;
+    })
+    .join("");
+}
+
 function renderNewBeats() {
   const section = document.getElementById("newBeatsSection");
   const grid = document.getElementById("newBeatsGrid");
@@ -410,10 +491,7 @@ function createNewBeatCardHtml(beat) {
   const isFav = STATE.favorites.includes(beat.id);
   const isCurrentPlaying = STATE.currentBeatId === beat.id && STATE.isPlaying;
   const metaParts = [beat.genre, beat.bpm ? `${beat.bpm} BPM` : "", beat.key, beat.detune].filter(Boolean);
-  const tagsHtml = beat.hashtags
-    .slice(0, 5)
-    .map((tag) => `<span class="hash-pill">#${escapeHtml(String(tag).toLowerCase())}</span>`)
-    .join("");
+  const tagsHtml = renderHashtagButtons(beat.hashtags, 5);
   const priceRange = getBeatPriceRangeText(beat);
 
   return `
@@ -429,6 +507,7 @@ function createNewBeatCardHtml(beat) {
         />
         <div class="nb-play-overlay">
           <div class="nb-play-circle">
+            ${renderEqHtml()}
             <img
               src="${isCurrentPlaying ? "icons/pause.png" : "icons/play.png"}"
               alt="Play"
@@ -513,9 +592,7 @@ function renderPopularBeats() {
         .filter(Boolean)
         .join(" • ");
 
-      const tagsHtml = beat.hashtags
-        .map((tag) => `<span class="hash-pill">#${escapeHtml(String(tag).toLowerCase())}</span>`)
-        .join("");
+      const tagsHtml = renderHashtagButtons(beat.hashtags, 6);
 
       return `
         <article class="pop-card ${rankClass} ${isCurrentPlaying ? "playing" : ""}" data-beat-id="${beat.id}" data-action="open-info">
@@ -550,6 +627,7 @@ function renderPopularBeats() {
                   data-beat-id="${beat.id}"
                   title="Слушать"
                 >
+                  ${renderEqHtml()}
                   <img
                     src="${isCurrentPlaying ? "icons/pause.png" : "icons/play.png"}"
                     alt="Play"
@@ -610,7 +688,7 @@ function renderFilteredAllBeats() {
     if (STATE.selectedBpm && Number(beat.bpm) !== Number(STATE.selectedBpm)) return false;
 
     if (STATE.searchQuery) {
-      const q = STATE.searchQuery.toLowerCase();
+      const q = STATE.searchQuery.toLowerCase().replace(/^#/, "");
       const inTitle = beat.title.toLowerCase().includes(q);
       const inGenre = (beat.genre || "").toLowerCase().includes(q);
       const inTags = beat.hashtags.some((tag) => String(tag).toLowerCase().includes(q));
@@ -650,6 +728,7 @@ function createStandardTrackRowHtml(beat) {
           />
           <div class="row-play-overlay">
             <div class="mini-play-circle">
+              ${renderEqHtml()}
               <img
                 src="${isCurrentPlaying ? "icons/pause.png" : "icons/play.png"}"
                 alt="Play"
@@ -692,6 +771,21 @@ function createStandardTrackRowHtml(beat) {
       </div>
     </div>
   `;
+}
+
+function searchByHashtag(tagText) {
+  const searchInp = document.getElementById("searchInput");
+  const clearBtn = document.getElementById("clearSearchBtn");
+  const clean = String(tagText).replace(/^#/, "").trim();
+
+  STATE.showOnlyFavs = false;
+  STATE.searchQuery = clean;
+  if (searchInp) searchInp.value = `#${clean}`;
+  if (clearBtn) clearBtn.style.display = clean ? "flex" : "none";
+
+  updateHeaderBadges();
+  renderAllSections();
+  document.getElementById("allBeatsSection")?.scrollIntoView({ behavior: "smooth" });
 }
 
 function toggleModal(modalId, onBeforeOpen) {
@@ -741,9 +835,7 @@ function openBeatDrawer(beatId, allowToggle = true) {
   const specs = [beat.genre, beat.bpm ? `${beat.bpm} BPM` : "", beat.key, beat.detune].filter(Boolean);
   document.getElementById("bmSpecs").textContent = specs.join(" • ");
 
-  document.getElementById("bmHashtags").innerHTML = beat.hashtags
-    .map((tag) => `<span class="hash-pill">#${escapeHtml(String(tag).toLowerCase())}</span>`)
-    .join("");
+  document.getElementById("bmHashtags").innerHTML = renderHashtagButtons(beat.hashtags, 12);
 
   syncBeatDrawerControls(beat.id);
 
@@ -804,6 +896,24 @@ function closeBeatDrawer() {
     moveCarouselTo(STATE.carouselIndex, false);
     updatePopularArrowsVisibility();
   }, 300);
+}
+
+function shareCurrentBeat(beatId) {
+  const url = `${window.location.origin}${window.location.pathname}?beat=${beatId}`;
+  const t = getLangData();
+  const toastMsg = t.linkCopiedToast || "Ссылка на бит скопирована";
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => showToast(toastMsg));
+  } else {
+    const tempInput = document.createElement("input");
+    tempInput.value = url;
+    document.body.appendChild(tempInput);
+    tempInput.select();
+    document.execCommand("copy");
+    document.body.removeChild(tempInput);
+    showToast(toastMsg);
+  }
 }
 
 function syncBeatDrawerControls(beatId) {
@@ -1231,8 +1341,10 @@ function syncPlayIconsEverywhere() {
   document.querySelectorAll("[data-action='play-pause']").forEach((btn) => {
     const bId = Number(btn.dataset.beatId);
     const isThisPlaying = bId === STATE.currentBeatId && STATE.isPlaying;
-    const img = btn.querySelector("img");
-    if (img) img.src = isThisPlaying ? "icons/pause.png" : "icons/play.png";
+    const iconImg = btn.querySelector(".custom-icon");
+    if (iconImg) {
+      iconImg.src = isThisPlaying ? "icons/pause.png" : "icons/play.png";
+    }
     if (btn.classList.contains("row-cover") || btn.classList.contains("nb-cover")) {
       btn.classList.toggle("playing", isThisPlaying);
     }
@@ -1242,11 +1354,15 @@ function syncPlayIconsEverywhere() {
 }
 
 function syncPlayerHeart() {
-  const heartImg = document.getElementById("spHeartIcon");
-  if (!heartImg || !STATE.currentBeatId) return;
+  if (!STATE.currentBeatId) return;
   const isFav = STATE.favorites.includes(STATE.currentBeatId);
-  heartImg.src = isFav ? "icons/heart-active.png" : "icons/heart.png";
-  heartImg.classList.toggle("heart-is-active", isFav);
+  ["spHeartIcon", "spMobileHeartIcon"].forEach((iconId) => {
+    const heartImg = document.getElementById(iconId);
+    if (heartImg) {
+      heartImg.src = isFav ? "icons/heart-active.png" : "icons/heart.png";
+      heartImg.classList.toggle("heart-is-active", isFav);
+    }
+  });
 }
 
 function syncVolumeIcon() {
@@ -1350,8 +1466,15 @@ function initEventListeners() {
     langDropdownMenu?.classList.toggle("open");
   });
 
-  // Клик в любую свободную область сайта закрывает выпадающее меню языка и правую панель бита
+  // Глобальный клик: теги, закрытие меню языков и закрытие правой панели при клике мимо
   document.addEventListener("click", (e) => {
+    const tagBtn = e.target.closest("[data-tag-search]");
+    if (tagBtn) {
+      e.stopPropagation();
+      searchByHashtag(tagBtn.dataset.tagSearch);
+      return;
+    }
+
     if (!e.target.closest("#langDropdownWrap")) {
       langDropdownMenu?.classList.remove("open");
     }
@@ -1405,6 +1528,7 @@ function initEventListeners() {
   document.getElementById("resetFiltersBtn")?.addEventListener("click", resetAllFilters);
 
   document.querySelector(".main-wrap")?.addEventListener("click", (e) => {
+    if (e.target.closest("[data-tag-search]")) return;
     const actionBtn = e.target.closest("[data-action]");
     if (!actionBtn) return;
 
@@ -1418,6 +1542,10 @@ function initEventListeners() {
   });
 
   document.getElementById("closeBeatDrawerBtn")?.addEventListener("click", closeBeatDrawer);
+  document.getElementById("bmShareBtn")?.addEventListener("click", () => {
+    const id = Number(document.getElementById("beatDrawer").dataset.activeBeatId);
+    if (id) shareCurrentBeat(id);
+  });
   document.getElementById("bmPlayBtn")?.addEventListener("click", () => {
     const id = Number(document.getElementById("beatDrawer").dataset.activeBeatId);
     if (id) togglePlayBeat(id);
@@ -1477,6 +1605,7 @@ function initEventListeners() {
   document.querySelectorAll("[data-open-doc]").forEach((link) => {
     link.addEventListener("click", () => openDocumentModal(link.dataset.openDoc));
   });
+
   document.getElementById("spPlayPauseBtn")?.addEventListener("click", () => {
     if (STATE.currentBeatId) togglePlayBeat(STATE.currentBeatId);
   });
@@ -1491,6 +1620,9 @@ function initEventListeners() {
     e.currentTarget.classList.toggle("active", STATE.isRepeat);
   });
   document.getElementById("spHeartBtn")?.addEventListener("click", () => {
+    if (STATE.currentBeatId) toggleFavorite(STATE.currentBeatId);
+  });
+  document.getElementById("spMobileHeartBtn")?.addEventListener("click", () => {
     if (STATE.currentBeatId) toggleFavorite(STATE.currentBeatId);
   });
   document.getElementById("spTitle")?.addEventListener("click", () => {
@@ -1520,3 +1652,4 @@ function initEventListeners() {
     syncVolumeIcon();
   });
 }
+
