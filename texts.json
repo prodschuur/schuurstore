@@ -26,7 +26,7 @@
     "chooseLicenseTitle": "Выберите лицензию:",
     "btnBuyNow": "Купить",
     "btnInCart": "В корзине",
-    "afterPayNotice": "<strong>После оплаты:</strong> на почту придет чек с названием бита и лицензии, а сайт откроет мой личный Telegram (<strong>@schu_ur</strong>) для отправки файлов.",
+    "afterPayNotice": "<strong>После оплаты:</strong> на почту придет чек с названием бита и лицензии, а сайт откроет страницу с прямым контактом для получения чистых файлов.",
     "priceModalTitle": "Прайс-лист и условия лицензий",
     "demoModalTitle": "Условия скачивания демо",
     "demoRulesHtml": "<ul><li><strong>Обязательный кредит:</strong> при публикации трека на любых площадках необходимо указывать автора — <strong>Prod. by schuur</strong>.</li><li><strong>Запрет коммерции:</strong> бесплатная демо-версия предназначена только для ознакомления и записи демо. Загрузка на Spotify, Apple Music, Яндекс Музыку и монетизация запрещены без покупки лицензии.</li></ul>",
@@ -39,14 +39,13 @@
     "applyBtn": "Применить",
     "promoApplied": "Промокод применён! Скидка {percent}%",
     "promoInvalid": "Неверный или неактивный промокод",
-    "promoFirstOrderConflict": "У вас уже действует автоматическая скидка 15% на первый заказ (скидки не суммируются).",
+    "promoLimitReached": "Лимит использований этого промокода исчерпан",
     "firstOrderDiscountName": "Скидка 15% на первый заказ",
     "promoDiscountName": "Промокод {code} (-{percent}%)",
     "cartSubtotalLabel": "Сумма без скидки:",
     "cartTotalLabel": "Итого к оплате:",
     "clearBtn": "Очистить",
     "checkoutBtn": "Оплатить заказ",
-    "selectLangTitle": "Выберите язык",
     "footerTagline": "Официальный каталог битов",
     "footerNavTitle": "Разделы",
     "footerDocsTitle": "Документы",
@@ -58,7 +57,7 @@
     "docOfferTitle": "Публичная оферта",
     "docTermsTitle": "Условия лицензирования",
     "docRefundTitle": "Оплата и возврат",
-    "footerContactsHtml": "Email: <a href='mailto:prodschuur@gmail.com'>prodschuur@gmail.com</a><br>Telegram-канал: <a href='https://t.me' target='_blank'>@prodschuur</a><br>Личный Telegram: <a href='https://t.me' target='_blank'>@schu_ur</a><br><br>Самозанятый (НПД): <strong>[ВПИШИ СВОИ ФИО]</strong><br>ИНН: <strong>[ВПИШИ СВОЙ ИНН]</strong>",
+    "footerContactsHtml": "Email: <a href='mailto:prodschuur@gmail.com'>prodschuur@gmail.com</a><br>Telegram-канал: <a href='https://t.me' target='_blank'>@prodschuur</a><br><br>Самозанятый (НПД): <strong>[ВПИШИ СВОИ ФИО]</strong><br>ИНН: <strong>[ВПИШИ СВОЙ ИНН]</strong>",
     "licenses": {
       "MP3": {
         "name": "MP3 Лизинг",
@@ -78,9 +77,9 @@
       }
     },
     "documents": {
-      "offer": "<p>Настоящий документ является официальным предложением самозанятого (плательщика НПД) <strong>[ВПИШИ СВОИ ФИО]</strong> (ИНН: <strong>[ВПИШИ СВОЙ ИНН]</strong>), именуемого далее «Правообладатель», заключить лицензионный договор на условиях выбранного тарифа на сайте <strong>schuur-store</strong>.</p><h4>1. Предмет договора</h4><p>Правообладатель предоставляет Покупателю простую (неисключительную) или исключительную лицензию на использование выбранного музыкального бита в объеме, указанном в описании тарифа на сайте.</p><h4>2. Порядок оплаты и передачи файлов</h4><p>После подтверждения оплаты Покупатель направляет электронный чек Правообладателю в Telegram (<strong>@schu_ur</strong>), после чего Правообладатель передает аудиофайлы без защитных голосовых меток (войстегов) в течение 24 часов.</p><h4>3. Контакты</h4><p>E-mail: prodschuur@gmail.com | Telegram: @prodschuur</p>",
+      "offer": "<p>Настоящий документ является официальным предложением самозанятого (плательщика НПД) <strong>[ВПИШИ СВОИ ФИО]</strong> (ИНН: <strong>[ВПИШИ СВОЙ ИНН]</strong>), именуемого далее «Правообладатель», заключить лицензионный договор на условиях выбранного тарифа на сайте <strong>schuur-store</strong>.</p><h4>1. Предмет договора</h4><p>Правообладатель предоставляет Покупателю простую (неисключительную) или исключительную лицензию на использование выбранного музыкального бита в объеме, указанном в описании тарифа на сайте.</p><h4>2. Порядок оплаты и передачи файлов</h4><p>После подтверждения оплаты сайт открывает Покупателю прямой контакт Правообладателя в Telegram для передачи электронного чека, после чего Правообладатель отправляет чистые аудиофайлы без защитных голосовых меток (войстегов) в течение 24 часов.</p><h4>3. Контакты</h4><p>E-mail: prodschuur@gmail.com | Telegram-канал: @prodschuur</p>",
       "licenses": "<p><strong>MP3 Лизинг (500 ₽):</strong> неисключительное право на выпуск трека до 10 000 прослушиваний на стриминговых платформах. Файл MP3 320 kbps без войстегов.</p><p><strong>WAV Лизинг (2 000 ₽):</strong> неисключительное право до 100 000 стримов. Файлы WAV 24-bit и MP3 без войстегов.</p><p><strong>Trackout Лизинг (4 000 ₽):</strong> неисключительное право без ограничений по стримам. Архив со всеми дорожками (Stems) + WAV + MP3.</p><p><strong>Эксклюзив (от 10 000 ₽):</strong> полный выкуп прав на бит. Бит навсегда удаляется из каталога. Передаются все исходные дорожки, WAV и MP3.</p>",
-      "refund": "<p>Оплата производится онлайн. После передачи цифровых аудиофайлов надлежащего качества возврат денежных средств не производится, так как цифровой контент не подлежит возврату после предоставления доступа к нему.</p><p>Если возникла ошибка при оплате или не пришли файлы в течение 24 часов, свяжитесь с нами: <strong>@schu_ur</strong> или <strong>prodschuur@gmail.com</strong>.</p>"
+      "refund": "<p>Оплата производится онлайн. После передачи цифровых аудиофайлов надлежащего качества возврат денежных средств не производится, так как цифровой контент не подлежит возврату после предоставления доступа к нему.</p><p>Если возникла ошибка при оплате или не пришли файлы в течение 24 часов, напишите на почту: <strong>prodschuur@gmail.com</strong>.</p>"
     }
   },
   "en": {
@@ -110,7 +109,7 @@
     "chooseLicenseTitle": "Choose a license:",
     "btnBuyNow": "Buy",
     "btnInCart": "In Cart",
-    "afterPayNotice": "<strong>After payment:</strong> you will receive an email receipt with the beat and license name, and the site will open my personal Telegram (<strong>@schu_ur</strong>) to send your files.",
+    "afterPayNotice": "<strong>After payment:</strong> you will receive an email receipt with the beat and license name, and the site will reveal the direct contact link to receive your untagged files.",
     "priceModalTitle": "Price List & License Terms",
     "demoModalTitle": "Demo Download Terms",
     "demoRulesHtml": "<ul><li><strong>Mandatory Credit:</strong> you must credit <strong>Prod. by schuur</strong> when uploading your demo anywhere.</li><li><strong>Non-Commercial Use Only:</strong> free demo is strictly for evaluation and recording demos. Uploading to Spotify, Apple Music, or monetizing without a license is prohibited.</li></ul>",
@@ -123,14 +122,13 @@
     "applyBtn": "Apply",
     "promoApplied": "Promo code applied! {percent}% off",
     "promoInvalid": "Invalid or expired promo code",
-    "promoFirstOrderConflict": "Your automatic 15% first-order discount is already active (discounts do not stack).",
+    "promoLimitReached": "Usage limit for this promo code has been reached",
     "firstOrderDiscountName": "15% First Order Discount",
     "promoDiscountName": "Promo code {code} (-{percent}%)",
     "cartSubtotalLabel": "Subtotal:",
     "cartTotalLabel": "Total:",
     "clearBtn": "Clear",
     "checkoutBtn": "Checkout",
-    "selectLangTitle": "Choose Language",
     "footerTagline": "Official Beat Catalog",
     "footerNavTitle": "Sections",
     "footerDocsTitle": "Documents",
@@ -142,7 +140,7 @@
     "docOfferTitle": "Public Offer",
     "docTermsTitle": "Licensing Terms",
     "docRefundTitle": "Payment & Refund",
-    "footerContactsHtml": "Email: <a href='mailto:prodschuur@gmail.com'>prodschuur@gmail.com</a><br>Telegram Channel: <a href='https://t.me' target='_blank'>@prodschuur</a><br>Personal Telegram: <a href='https://t.me' target='_blank'>@schu_ur</a>",
+    "footerContactsHtml": "Email: <a href='mailto:prodschuur@gmail.com'>prodschuur@gmail.com</a><br>Telegram Channel: <a href='https://t.me' target='_blank'>@prodschuur</a>",
     "licenses": {
       "MP3": {
         "name": "MP3 Lease",
@@ -162,7 +160,7 @@
       }
     },
     "documents": {
-      "offer": "<p>This document is an official public offer of <strong>schuur-store</strong> to conclude a license agreement under the selected tariff.</p><h4>1. Subject</h4><p>The Licensor grants the Buyer a non-exclusive or exclusive license to use the selected musical beat according to the chosen tier.</p><h4>2. Delivery</h4><p>After payment confirmation, send your receipt to Telegram (<strong>@schu_ur</strong>) to receive untagged audio files within 24 hours.</p>",
+      "offer": "<p>This document is an official public offer of <strong>schuur-store</strong> to conclude a license agreement under the selected tariff.</p><h4>1. Subject</h4><p>The Licensor grants the Buyer a non-exclusive or exclusive license to use the selected musical beat according to the chosen tier.</p><h4>2. Delivery</h4><p>After payment confirmation, the site provides the direct Telegram contact to send your receipt and receive untagged audio files within 24 hours.</p>",
       "licenses": "<p><strong>MP3 Lease:</strong> up to 10,000 streams. Untagged 320 kbps MP3 file.</p><p><strong>WAV Lease:</strong> up to 100,000 streams. Untagged 24-bit WAV + MP3.</p><p><strong>Trackout Lease:</strong> unlimited streams. Full tracked-out stems + WAV + MP3.</p><p><strong>Exclusive Rights:</strong> full buyout, unlimited streams, beat removed from catalog.</p>",
       "refund": "<p>All digital beat purchases are final and non-refundable once the untagged files have been delivered.</p>"
     }

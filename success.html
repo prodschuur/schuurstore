@@ -26,7 +26,8 @@
     }
     .success-logo {
       height: 56px;
-      margin-bottom: 16px;
+      margin: 0 auto 16px;
+      display: block;
     }
     .success-title {
       font-size: 22px;
@@ -63,5 +64,28 @@
       </a>
     </div>
   </div>
+
+  <script>
+    (function () {
+      try {
+        const pendingRaw = sessionStorage.getItem("schuur_pending_order");
+        if (pendingRaw) {
+          const pending = JSON.parse(pendingRaw);
+          localStorage.setItem("schuur_ordered", "true");
+
+          if (pending.promoUsed) {
+            const uses = JSON.parse(localStorage.getItem("schuur_promo_uses") || "{}");
+            uses[pending.promoUsed] = (Number(uses[pending.promoUsed]) || 0) + 1;
+            localStorage.setItem("schuur_promo_uses", JSON.stringify(uses));
+          }
+
+          localStorage.removeItem("schuur_cart");
+          sessionStorage.removeItem("schuur_pending_order");
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    })();
+  </script>
 </body>
 </html>

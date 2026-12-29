@@ -1,5 +1,14 @@
 {
-  "SCHUUR10": 10,
-  "SCHUUR20": 20,
-  "SCHUUR25": 25
+  "SCHUUR10": {
+    "discount": 10,
+    "maxUses": 1
+  },
+  "SCHUUR20": {
+    "discount": 20,
+    "maxUses": 1
+  },
+  "SCHUUR25": {
+    "discount": 25,
+    "maxUses": 2
+  }
 }
