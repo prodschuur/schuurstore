@@ -5,73 +5,302 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Оплата прошла успешно — schuur-store</title>
   <link rel="icon" type="image/png" href="covers/favicon.png" />
-  <link rel="stylesheet" href="style.css" />
   <style>
+    :root {
+      --bg-base: #000000;
+      --bg-surface: #121212;
+      --bg-card: #181818;
+      --bg-elevated: #282828;
+      --border: #2a2a2a;
+      --text-main: #ffffff;
+      --text-sub: #a7a7a7;
+      --accent: #9e1b32;
+      --accent-hover: #be223e;
+      --accent-soft: rgba(158, 27, 50, 0.2);
+      --gold: #d4af37;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
     body {
+      background: var(--bg-base);
+      color: var(--text-main);
+      min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
-      min-height: 100vh;
       padding: 20px;
+      line-height: 1.5;
     }
+
     .success-card {
+      width: 100%;
+      max-width: 580px;
       background: var(--bg-surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      max-width: 480px;
-      width: 100%;
-      padding: 32px 24px;
+      border-radius: 18px;
+      padding: 32px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
       text-align: center;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
     }
-    .success-logo {
-      height: 56px;
-      margin: 0 auto 16px;
-      display: block;
+
+    .brand-top {
+      display: inline-flex;
+      justify-content: center;
+      margin-bottom: 18px;
     }
-    .success-title {
-      font-size: 22px;
+
+    .brand-top img {
+      height: 44px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .check-circle {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: rgba(74, 222, 128, 0.14);
+      border: 1px solid rgba(74, 222, 128, 0.45);
+      color: #4ade80;
+      font-size: 28px;
       font-weight: 800;
-      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
     }
-    .success-text {
-      color: var(--text-sub);
+
+    h1 {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
       font-size: 14px;
-      line-height: 1.6;
+      color: var(--text-sub);
+      margin-bottom: 20px;
+    }
+
+    .order-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .order-box-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+    }
+
+    .order-item-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13.5px;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      gap: 10px;
+    }
+
+    .order-item-line:last-child {
+      border-bottom: none;
+    }
+
+    .contract-note {
+      background: var(--accent-soft);
+      border: 1px solid rgba(190, 34, 62, 0.45);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 13px;
+      color: #f2f2f2;
+      text-align: left;
       margin-bottom: 22px;
     }
-    .success-actions {
+
+    .contact-buttons-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 520px) {
+      .contact-buttons-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .contact-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 13px 16px;
+      border-radius: 500px;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      color: #ffffff;
+      cursor: pointer;
+      transition: 0.15s ease;
+      border: 1px solid transparent;
+    }
+
+    .contact-btn.tg-btn {
+      background: #229ed9;
+      border-color: #229ed9;
+    }
+
+    .contact-btn.tg-btn:hover {
+      background: #1d8cc1;
+    }
+
+    .contact-btn.email-btn {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .contact-btn.email-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .copy-email-row {
       display: flex;
-      flex-direction: column;
-      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 22px;
+      font-size: 12.5px;
+      color: var(--text-sub);
+    }
+
+    .copy-mini-btn {
+      background: var(--bg-elevated);
+      border: 1px solid #3a3a3a;
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 500px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .copy-mini-btn:hover {
+      border-color: var(--accent-hover);
+      background: var(--accent-soft);
+    }
+
+    .back-home-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 20px;
+      border-radius: 500px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: 0.15s;
+    }
+
+    .back-home-link:hover {
+      color: #ffffff;
+      border-color: #444;
+      background: var(--bg-elevated);
     }
   </style>
 </head>
 <body>
   <div class="success-card">
-    <img src="covers/logo.png" alt="schuur-store" class="success-logo" />
-    <h1 class="success-title">Спасибо за покупку!</h1>
-    <p class="success-text">
-      Чек об оплате отправлен на вашу электронную почту.<br />
-      Чтобы получить чистые аудиофайлы без войстегов, перешлите скриншот или чек в мой личный Telegram:
+    <a href="index.html" class="brand-top">
+      <img src="covers/logo.png" alt="schuur-store" />
+    </a>
+
+    <div class="check-circle">✓</div>
+    <h1 id="pageHeading">Оплата прошла успешно!</h1>
+    <p class="subtitle" id="pageSubtitle">
+      Спасибо за покупку в <strong>schuur-store</strong>. Выберите удобный способ связи, чтобы получить файлы и именной договор.
     </p>
-    <div class="success-actions">
-      <a href="https://t.me" target="_blank" rel="noopener noreferrer" class="pill-btn bordeaux">
-        Написать в Telegram (@schu_ur)
+
+    <div class="order-box" id="orderSummaryBox" style="display: none;">
+      <div class="order-box-title" id="orderBoxTitle">Ваш заказ</div>
+      <div id="orderItemsContainer"></div>
+    </div>
+
+    <div class="contract-note" id="contractNote">
+      <strong>Как получить файлы и договор:</strong><br />
+      Напишите в <strong>Telegram</strong> или на <strong>Email</strong>, прикрепите чек об оплате и укажите ваш <strong>творческий псевдоним</strong> — я отправлю аудиофайлы выбранной лицензии и оформлю именной лицензионный договор с моей подписью (обычно в течение 15–30 минут).
+    </div>
+
+    <div class="contact-buttons-grid">
+      <a id="tgContactBtn" href="https://t.me" target="_blank" rel="noopener noreferrer" class="contact-btn tg-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+        </svg>
+        <span id="tgBtnLabel">Написать в Telegram (@schu_ur)</span>
       </a>
-      <a href="index.html" class="pill-btn">
-        Вернуться в каталог
+
+      <a id="emailContactBtn" href="mailto:prodschuur@gmail.com" class="contact-btn email-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+        </svg>
+        <span id="emailBtnLabel">Написать на Email</span>
       </a>
     </div>
-  </div>
 
+    <div class="copy-email-row">
+      <span>Email: <strong>prodschuur@gmail.com</strong></span>
+      <button type="button" class="copy-mini-btn" id="copyEmailBtn">Скопировать почту</button>
+    </div>
+
+    <a href="index.html" class="back-home-link" id="backHomeLink">← Вернуться в каталог</a>
+  </div>
   <script>
-    (function () {
+    document.addEventListener("DOMContentLoaded", () => {
+      const lang = localStorage.getItem("schuur_lang") || "ru";
+      const isEn = lang === "en";
+
+      if (isEn) {
+        document.documentElement.lang = "en";
+        document.title = "Payment Successful — schuur-store";
+        document.getElementById("pageHeading").textContent = "Payment Successful!";
+        document.getElementById("pageSubtitle").innerHTML =
+          "Thank you for your purchase at <strong>schuur-store</strong>. Choose a convenient contact method below to receive your files and signed license agreement.";
+        document.getElementById("orderBoxTitle").textContent = "Your Order";
+        document.getElementById("contractNote").innerHTML =
+          "<strong>How to get your files & signed contract:</strong><br>Message via <strong>Telegram</strong> or <strong>Email</strong>, attach your payment receipt, and include your <strong>artist stage name</strong> — I will send your licensed audio files and a personalized license agreement signed by the producer (usually within 15–30 minutes).";
+        document.getElementById("tgBtnLabel").textContent = "Message on Telegram (@schu_ur)";
+        document.getElementById("emailBtnLabel").textContent = "Send via Email";
+        document.getElementById("copyEmailBtn").textContent = "Copy Email";
+        document.getElementById("backHomeLink").textContent = "← Back to Catalog";
+      }
+
+      let orderItems = [];
       try {
         const pendingRaw = sessionStorage.getItem("schuur_pending_order");
         if (pendingRaw) {
           const pending = JSON.parse(pendingRaw);
-          localStorage.setItem("schuur_ordered", "true");
+          if (Array.isArray(pending.items)) {
+            orderItems = pending.items;
+          }
 
           if (pending.promoUsed) {
             const uses = JSON.parse(localStorage.getItem("schuur_promo_uses") || "{}");
@@ -85,7 +314,62 @@
       } catch (e) {
         console.error(e);
       }
-    })();
+
+      const orderBox = document.getElementById("orderSummaryBox");
+      const itemsContainer = document.getElementById("orderItemsContainer");
+
+      let orderLinesText = "";
+      if (orderItems.length > 0 && orderBox && itemsContainer) {
+        orderBox.style.display = "block";
+        itemsContainer.innerHTML = orderItems
+          .map(
+            (item) => `
+              <div class="order-item-line">
+                <strong>${escapeText(item.title)}</strong>
+                <span style="color: #a7a7a7;">${escapeText(item.tier)}</span>
+              </div>
+            `
+          )
+          .join("");
+
+        orderLinesText = orderItems.map((i) => `• ${i.title} (${i.tier})`).join("\n");
+      }
+
+      const messageText = isEn
+        ? `Hello! I have paid for my order on schuur-store:\n${orderLinesText || "• Beat License"}\n\nArtist stage name: \n(Payment receipt attached)`
+        : `Привет! Оплатил заказ на schuur-store:\n${orderLinesText || "• Лицензия на бит"}\n\nМой творческий псевдоним: \n(Чек об оплате прикрепляю)`;
+
+      const tgBtn = document.getElementById("tgContactBtn");
+      if (tgBtn) {
+        tgBtn.href = `https://t.me{encodeURIComponent(messageText)}`;
+      }
+
+      const emailBtn = document.getElementById("emailContactBtn");
+      if (emailBtn) {
+        const subject = isEn ? "schuur-store — Beat License Order" : "schuur-store — Оплата лицензии на бит";
+        emailBtn.href = `mailto:prodschuur@https://gmail.com{encodeURIComponent(subject)}&body=${encodeURIComponent(messageText)}`;
+      }
+
+      const copyBtn = document.getElementById("copyEmailBtn");
+      copyBtn?.addEventListener("click", () => {
+        const email = "prodschuur@gmail.com";
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(email).then(() => {
+            copyBtn.textContent = isEn ? "Copied ✓" : "Скопировано ✓";
+            setTimeout(() => {
+              copyBtn.textContent = isEn ? "Copy Email" : "Скопировать почту";
+            }, 2000);
+          });
+        }
+      });
+
+      function escapeText(val) {
+        return String(val || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+    });
   </script>
 </body>
 </html>

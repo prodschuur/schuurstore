@@ -7,13 +7,13 @@
 
   <link rel="icon" type="image/png" href="covers/favicon.png" />
   <link rel="apple-touch-icon" href="covers/favicon.png" />
-  <link rel="stylesheet" href="style.css?v=11" />
+  <link rel="stylesheet" href="style.css?v=12" />
 </head>
 <body>
   <!-- =====================================================================
-       ШАПКА САЙТА (ПОИСК СТРОГО ПО ЦЕНТРУ, КНОПКИ ВСЕГДА СПРАВА)
+       ШАПКА САЙТА (ПОИСК ПО ЦЕНТРУ + КОМПАКТНЫЙ РЕЖИМ SPOTIFY, КНОПКИ СПРАВА)
        ===================================================================== -->
-  <header class="site-header">
+  <header class="site-header" id="siteHeader">
     <div class="header-left">
       <div class="brand-logo" id="logoBtn" title="На главную" data-i18n-title="titleHome">
         <img src="covers/logo.png" alt="schuur-store" />
@@ -24,9 +24,18 @@
         <button type="button" class="header-nav-link" id="navFaqBtn" data-i18n="navFaq">Частые вопросы</button>
       </nav>
     </div>
+    <div class="header-center" id="headerCenter">
+      <button
+        class="circle-icon-btn compact-search-trigger"
+        id="compactSearchOpenBtn"
+        type="button"
+        title="Поиск"
+        data-i18n-title="searchPlaceholder"
+      >
+        <img src="icons/search.png" alt="Поиск" class="custom-icon" />
+      </button>
 
-    <div class="header-center">
-      <div class="search-pill">
+      <div class="search-pill" id="searchPillBox">
         <img src="icons/search.png" alt="Поиск" class="custom-icon search-ico" />
         <input
           type="text"
@@ -54,9 +63,18 @@
         >
           <img src="icons/close.png" alt="Очистить" class="custom-icon" />
         </button>
+        <button
+          class="search-action-btn compact-search-close-btn"
+          id="compactSearchCloseBtn"
+          type="button"
+          title="Закрыть поиск"
+          data-i18n-title="titleClose"
+        >
+          <img src="icons/close.png" alt="Закрыть" class="custom-icon" />
+        </button>
       </div>
     </div>
-    <div class="header-right">
+    <div class="header-right" id="headerRight">
       <button class="circle-icon-btn" id="openCartBtn" type="button" title="Корзина" data-i18n-title="titleCart">
         <img src="icons/cart.png" alt="Корзина" class="custom-icon" />
         <span class="badge-dot" id="cartCountBadge" style="display: none;">0</span>
@@ -94,168 +112,174 @@
     </div>
   </header>
   <!-- =====================================================================
-       РЕКЛАМНАЯ КАРУСЕЛЬ СО СВЕЧЕНИЕМ ПОД ЦВЕТ АКТИВНОГО БАННЕРА
+       ЕДИНЫЙ ЦЕНТРИРОВАННЫЙ КОНТЕЙНЕР ЦЕНТРАЛЬНОЙ ЧАСТИ САЙТА
        ===================================================================== -->
-  <section class="promo-section" id="promoSection">
-    <div class="promo-ambient-bg" id="promoAmbientBg" aria-hidden="true"></div>
-    <div class="promo-viewport" id="promoViewport">
-      <button class="car-arrow prev" id="carPrevBtn" type="button" title="Предыдущий баннер" data-i18n-title="titlePrevBanner">❮</button>
-      <div class="carousel-track" id="carouselTrack"></div>
-      <button class="car-arrow next" id="carNextBtn" type="button" title="Следующий баннер" data-i18n-title="titleNextBanner">❯</button>
-    </div>
-    <div class="car-dots" id="carouselDots"></div>
-  </section>
-  <!-- =====================================================================
-       ОСНОВНОЙ КОНТЕЙНЕР КАТАЛОГА
-       ===================================================================== -->
-  <main class="main-wrap">
-    <!-- 1. НОВЫЕ БИТЫ -->
-    <section class="catalog-section" id="newBeatsSection">
-      <div class="section-head centered">
-        <h2 class="title-red" data-i18n="newBeatsTitle">Новые биты</h2>
+  <div class="page-center-shell">
+    <!-- РЕКЛАМНАЯ КАРУСЕЛЬ СО СВЕЧЕНИЕМ ПОД ЦВЕТ АКТИВНОГО БАННЕРА -->
+    <section class="promo-section" id="promoSection">
+      <div class="promo-ambient-bg" id="promoAmbientBg" aria-hidden="true"></div>
+      <div class="promo-viewport" id="promoViewport">
+        <button class="car-arrow prev" id="carPrevBtn" type="button" title="Предыдущий баннер" data-i18n-title="titlePrevBanner">❮</button>
+        <div class="carousel-track" id="carouselTrack"></div>
+        <button class="car-arrow next" id="carNextBtn" type="button" title="Следующий баннер" data-i18n-title="titleNextBanner">❯</button>
       </div>
-      <div class="new-beats-grid-3x2" id="newBeatsGrid"></div>
+      <div class="car-dots" id="carouselDots"></div>
     </section>
 
-    <!-- 2. ПОПУЛЯРНОЕ -->
-    <section class="catalog-section" id="popularSection">
-      <div class="section-head centered">
-        <h2 class="title-gold" data-i18n="popularTitle">Популярное</h2>
-      </div>
-      <div class="pop-wrapper">
-        <button class="pop-arrow prev" id="popPrevBtn" type="button" title="Прокрутить влево" data-i18n-title="titleScrollLeft" style="display: none;">❮</button>
-        <div class="pop-scroller" id="popularScroller"></div>
-        <button class="pop-arrow next" id="popNextBtn" type="button" title="Прокрутить вправо" data-i18n-title="titleScrollRight" style="display: none;">❯</button>
-      </div>
-    </section>
-    <!-- 3. ВСЕ БИТЫ (СЛЕВА ФИЛЬТРЫ, СПРАВА КАТАЛОГ) -->
-    <section class="catalog-section" id="allBeatsSection">
-      <div class="section-head centered">
-        <h2 class="title-white" id="allBeatsHeading" data-i18n="allBeatsTitle">Все биты</h2>
-      </div>
-
-      <div class="all-beats-layout">
-        <aside class="filters-sidebar">
-          <div class="filters-sidebar-title" data-i18n="filtersTitle">Фильтры</div>
-
-          <div class="filter-group">
-            <label for="sortFilter" class="filter-label" data-i18n="filterSortLabel">Сортировка</label>
-            <select class="dark-select" id="sortFilter">
-              <option value="newest" data-i18n="sortNewest">Сначала новые</option>
-              <option value="oldest" data-i18n="sortOldest">Сначала старые</option>
-              <option value="bpm-asc" data-i18n="sortBpmAsc">BPM: по возрастанию</option>
-              <option value="bpm-desc" data-i18n="sortBpmDesc">BPM: по убыванию</option>
-            </select>
-          </div>
-
-          <div class="filter-group">
-            <label for="genreFilter" class="filter-label" data-i18n="filterGenreLabel">Жанр</label>
-            <select class="dark-select" id="genreFilter">
-              <option value="" data-i18n="allGenres">Все жанры</option>
-            </select>
-          </div>
-
-          <div class="filter-group">
-            <label for="keyFilter" class="filter-label" data-i18n="filterKeyLabel">Тональность</label>
-            <select class="dark-select" id="keyFilter">
-              <option value="" data-i18n="allKeys">Все тональности</option>
-            </select>
-          </div>
-
-          <div class="filter-group">
-            <label for="bpmFilter" class="filter-label" data-i18n="bpmPlaceholder">BPM</label>
-            <input
-              type="number"
-              class="dark-input"
-              id="bpmFilter"
-              placeholder="BPM"
-              data-i18n-placeholder="bpmPlaceholder"
-              min="40"
-              max="260"
-            />
-          </div>
-
-          <div class="filters-sidebar-actions">
-            <button class="pill-btn bordeaux" id="randomBeatBtn" type="button" title="Случайный бит" data-i18n-title="titleRandomBeat">
-              <img src="icons/dice.png" alt="Случайный бит" class="custom-icon" />
-              <span data-i18n="randomBeatBtn">Случайный бит</span>
-            </button>
-
-            <button class="pill-btn" id="resetFiltersBtn" type="button" data-i18n="resetBtn">Сбросить</button>
-          </div>
-        </aside>
-
-        <div class="all-beats-content">
-          <div class="catalog-counter" id="catalogCountLabel"></div>
-          <div class="tracks-grid-responsive" id="allBeatsGrid"></div>
-          <div class="pagination-bar" id="allBeatsPagination"></div>
+    <!-- ОСНОВНОЙ КОНТЕЙНЕР КАТАЛОГА -->
+    <main class="main-wrap">
+      <!-- 1. НОВЫЕ БИТЫ -->
+      <section class="catalog-section" id="newBeatsSection">
+        <div class="section-head centered">
+          <h2 class="title-red" data-i18n="newBeatsTitle">Новые биты</h2>
         </div>
+        <div class="new-beats-grid-3x2" id="newBeatsGrid"></div>
+      </section>
+      <!-- 2. ПОПУЛЯРНОЕ -->
+      <section class="catalog-section" id="popularSection">
+        <div class="section-head centered">
+          <h2 class="title-gold" data-i18n="popularTitle">Популярное</h2>
+        </div>
+        <div class="pop-wrapper">
+          <button class="pop-arrow prev" id="popPrevBtn" type="button" title="Прокрутить влево" data-i18n-title="titleScrollLeft" style="display: none;">❮</button>
+          <div class="pop-scroller" id="popularScroller"></div>
+          <button class="pop-arrow next" id="popNextBtn" type="button" title="Прокрутить вправо" data-i18n-title="titleScrollRight" style="display: none;">❯</button>
+        </div>
+      </section>
+
+      <!-- 3. ВСЕ БИТЫ (СЛЕВА ФИЛЬТРЫ С ДИАПАЗОНОМ BPM, СПРАВА РАСШИРЕННЫЕ СТРОКИ КАК В BEATSTARS) -->
+      <section class="catalog-section" id="allBeatsSection">
+        <div class="section-head centered">
+          <h2 class="title-white" id="allBeatsHeading" data-i18n="allBeatsTitle">Все биты</h2>
+        </div>
+
+        <div class="all-beats-layout">
+          <aside class="filters-sidebar">
+            <div class="filters-sidebar-title" data-i18n="filtersTitle">Фильтры</div>
+
+            <div class="filter-group">
+              <label for="sortFilter" class="filter-label" data-i18n="filterSortLabel">Сортировка</label>
+              <select class="dark-select" id="sortFilter">
+                <option value="newest" data-i18n="sortNewest">Сначала новые</option>
+                <option value="oldest" data-i18n="sortOldest">Сначала старые</option>
+                <option value="bpm-asc" data-i18n="sortBpmAsc">BPM: по возрастанию</option>
+                <option value="bpm-desc" data-i18n="sortBpmDesc">BPM: по убыванию</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="genreFilter" class="filter-label" data-i18n="filterGenreLabel">Жанр</label>
+              <select class="dark-select" id="genreFilter">
+                <option value="" data-i18n="allGenres">Все жанры</option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <label for="keyFilter" class="filter-label" data-i18n="filterKeyLabel">Тональность</label>
+              <select class="dark-select" id="keyFilter">
+                <option value="" data-i18n="allKeys">Все тональности</option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <div class="bpm-label-row">
+                <span class="filter-label" data-i18n="bpmPlaceholder">BPM</span>
+                <span class="bpm-range-readout" id="bpmRangeReadout">60 – 220</span>
+              </div>
+
+              <div class="dual-range-box" id="bpmDualRangeBox">
+                <div class="dual-range-track"></div>
+                <div class="dual-range-fill" id="bpmDualRangeFill"></div>
+                <input type="range" id="bpmMinRange" class="dual-range-input" min="60" max="220" value="60" step="1" />
+                <input type="range" id="bpmMaxRange" class="dual-range-input" min="60" max="220" value="220" step="1" />
+              </div>
+
+              <div class="bpm-num-inputs">
+                <input type="number" id="bpmMinInput" class="dark-input bpm-mini-num" min="60" max="220" value="60" aria-label="BPM от" />
+                <span class="bpm-dash">—</span>
+                <input type="number" id="bpmMaxInput" class="dark-input bpm-mini-num" min="60" max="220" value="220" aria-label="BPM до" />
+              </div>
+            </div>
+            <div class="filters-sidebar-actions">
+              <button class="pill-btn bordeaux" id="randomBeatBtn" type="button" title="Случайный бит" data-i18n-title="titleRandomBeat">
+                <img src="icons/dice.png" alt="Случайный бит" class="custom-icon" />
+                <span data-i18n="randomBeatBtn">Случайный бит</span>
+              </button>
+
+              <button class="pill-btn" id="resetFiltersBtn" type="button" data-i18n="resetBtn">Сбросить</button>
+            </div>
+          </aside>
+
+          <div class="all-beats-content">
+            <div class="catalog-counter" id="catalogCountLabel"></div>
+            <div class="tracks-list-expanded" id="allBeatsGrid"></div>
+            <div class="pagination-bar" id="allBeatsPagination"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. ЧАСТЫЕ ВОПРОСЫ (FAQ) -->
+      <section class="catalog-section faq-section" id="faqSection">
+        <div class="section-head centered">
+          <h2 class="title-white" data-i18n="faqTitle">Частые вопросы</h2>
+        </div>
+        <div class="faq-list" id="faqListContainer"></div>
+      </section>
+    </main>
+
+    <!-- ПОДВАЛ САЙТА (В ЕДИНОМ ЦЕНТРИРОВАННОМ КОНТЕЙНЕРЕ) -->
+    <footer class="site-footer">
+      <div class="footer-col footer-brand">
+        <img src="covers/logo.png" alt="schuur-store" class="footer-logo-img" />
+        <p class="footer-tagline" data-i18n="footerTagline">Официальный каталог битов</p>
+
+        <div class="footer-socials">
+          <a href="https://t.me" target="_blank" rel="noopener noreferrer" class="soc-btn" title="Telegram-канал @prodschuur" data-i18n-title="titleTgChannel">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+            </svg>
+          </a>
+
+          <a href="mailto:prodschuur@gmail.com" class="soc-btn" title="Почта prodschuur@gmail.com" data-i18n-title="titleEmail">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+            </svg>
+          </a>
+        </div>
+
+        <p class="footer-attribution">
+          Icons by <a href="https://flaticon.com" target="_blank" rel="noopener noreferrer">Flaticon</a>
+        </p>
       </div>
-    </section>
-    <!-- 4. ЧАСТЫЕ ВОПРОСЫ (FAQ) -->
-    <section class="catalog-section faq-section" id="faqSection">
-      <div class="section-head centered">
-        <h2 class="title-white" data-i18n="faqTitle">Частые вопросы</h2>
+
+      <div class="footer-col">
+        <h4 data-i18n="footerNavTitle">Разделы</h4>
+        <ul>
+          <li><span class="f-link" id="footerHomeLink" data-i18n="navHome">Главная</span></li>
+          <li><span class="f-link" id="footerFavLink" data-i18n="navFav">Избранное</span></li>
+          <li><span class="f-link" id="footerCartLink" data-i18n="navCart">Корзина</span></li>
+          <li><span class="f-link" id="footerPriceLink" data-i18n="navPrices">Цены и лицензии</span></li>
+        </ul>
       </div>
-      <div class="faq-list" id="faqListContainer"></div>
-    </section>
-  </main>
+
+      <div class="footer-col">
+        <h4 data-i18n="footerDocsTitle">Документы</h4>
+        <ul>
+          <li><span class="f-link" data-open-doc="offer" data-i18n="docOfferTitle">Публичная оферта</span></li>
+          <li><span class="f-link" data-open-doc="terms" data-i18n="docTermsTitle">Условия лицензирования</span></li>
+          <li><span class="f-link" data-open-doc="refund" data-i18n="docRefundTitle">Оплата и возврат</span></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4 data-i18n="footerContactsTitle">Контакты и реквизиты</h4>
+        <p id="footerContactsText"></p>
+      </div>
+    </footer>
+  </div><!-- /.page-center-shell -->
 
   <!-- =====================================================================
-       ПОДВАЛ САЙТА
-       ===================================================================== -->
-  <footer class="site-footer">
-    <div class="footer-col footer-brand">
-      <img src="covers/logo.png" alt="schuur-store" class="footer-logo-img" />
-      <p class="footer-tagline" data-i18n="footerTagline">Официальный каталог битов</p>
-
-      <div class="footer-socials">
-        <a href="https://t.me" target="_blank" rel="noopener noreferrer" class="soc-btn" title="Telegram-канал @prodschuur" data-i18n-title="titleTgChannel">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
-          </svg>
-        </a>
-
-        <a href="mailto:prodschuur@gmail.com" class="soc-btn" title="Почта prodschuur@gmail.com" data-i18n-title="titleEmail">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
-            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
-          </svg>
-        </a>
-      </div>
-
-      <p class="footer-attribution">
-        Icons by <a href="https://flaticon.com" target="_blank" rel="noopener noreferrer">Flaticon</a>
-      </p>
-    </div>
-
-    <div class="footer-col">
-      <h4 data-i18n="footerNavTitle">Разделы</h4>
-      <ul>
-        <li><span class="f-link" id="footerHomeLink" data-i18n="navHome">Главная</span></li>
-        <li><span class="f-link" id="footerFavLink" data-i18n="navFav">Избранное</span></li>
-        <li><span class="f-link" id="footerCartLink" data-i18n="navCart">Корзина</span></li>
-        <li><span class="f-link" id="footerPriceLink" data-i18n="navPrices">Цены и лицензии</span></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h4 data-i18n="footerDocsTitle">Документы</h4>
-      <ul>
-        <li><span class="f-link" data-open-doc="offer" data-i18n="docOfferTitle">Публичная оферта</span></li>
-        <li><span class="f-link" data-open-doc="terms" data-i18n="docTermsTitle">Условия лицензирования</span></li>
-        <li><span class="f-link" data-open-doc="refund" data-i18n="docRefundTitle">Оплата и возврат</span></li>
-      </ul>
-    </div>
-
-    <div class="footer-col">
-      <h4 data-i18n="footerContactsTitle">Контакты и реквизиты</h4>
-      <p id="footerContactsText"></p>
-    </div>
-  </footer>
-
-  <!-- =====================================================================
-       ЛЕВАЯ ВЫДВИЖНАЯ ПАНЕЛЬ «ИЗБРАННОЕ» В СТИЛЕ SPOTIFY (440PX)
+       ЛЕВАЯ ВЫДВИЖНАЯ ПАНЕЛЬ «ИЗБРАННОЕ» + «НЕДАВНО ПРОСЛУШАННЫЕ» (440PX)
        ===================================================================== -->
   <aside class="fav-drawer" id="favDrawer" aria-hidden="true">
     <div class="fav-drawer-head">
@@ -303,7 +327,7 @@
               <span class="fav-check">✓</span>
             </button>
             <button type="button" class="fav-sort-option" data-fav-sort="oldest">
-              <span data-i18n="favSortOldest">Недавно добавленные (сначала старые)</span>
+              <span data-i18n="favSortOldest">Сначала старые</span>
               <span class="fav-check">✓</span>
             </button>
             <button type="button" class="fav-sort-option" data-fav-sort="alpha">
@@ -336,7 +360,18 @@
       </div>
     </div>
 
-    <div class="fav-drawer-body layout-list" id="favDrawerList"></div>
+    <div class="fav-drawer-scroll">
+      <div class="fav-drawer-body layout-list" id="favDrawerList"></div>
+
+      <!-- НЕДАВНО ПРОСЛУШАННЫЕ БИТЫ ПОД ИЗБРАННЫМ -->
+      <div class="recent-played-section" id="recentPlayedSection" style="display: none;">
+        <div class="recent-played-head">
+          <span data-i18n="recentPlayedTitle">Недавно прослушанные</span>
+          <button type="button" class="recent-clear-btn" id="clearRecentPlayedBtn" data-i18n="clearBtn">Очистить</button>
+        </div>
+        <div class="recent-played-list" id="recentPlayedList"></div>
+      </div>
+    </div>
   </aside>
 
   <!-- =====================================================================
@@ -385,31 +420,47 @@
           </button>
         </div>
 
-        <h4 class="bm-lic-heading" data-i18n="chooseLicenseTitle">Выберите лицензию:</h4>
+        <div class="bm-lic-heading-row">
+          <button
+            type="button"
+            class="bm-lic-info-btn"
+            id="bmOpenPriceTableBtn"
+            title="Прайс-лист и сравнение лицензий"
+            data-i18n-title="titlePriceList"
+          >
+            <img src="icons/info.png" alt="Сравнение лицензий" class="custom-icon" />
+          </button>
+          <h4 class="bm-lic-heading" data-i18n="chooseLicenseTitle">Выберите лицензию:</h4>
+        </div>
         <div id="bmLicensesList" class="bm-licenses-list"></div>
 
         <div class="pay-notice" id="bmAfterPayNotice" data-i18n="afterPayNotice">
-          <strong>После оплаты:</strong> на почту придет чек с названием бита и лицензии, а сайт откроет страницу с прямыми контактами (Telegram и Email) для получения файлов. Фирменный войстег в начале бита сохраняется во всех лицензиях.
+          <strong>После оплаты:</strong> на почту придет чек с названием бита и лицензии, а сайт откроет страницу с прямыми контактами (Telegram и Email) для получения файлов. Фирменный войстег в начале бита сохраняется во всех лицензиях. Кроме самих аудиофайлов выдаётся именной лицензионный договор с подписью со стороны продюсера — он оформляется лично в ЛС с указанием псевдонима артиста.
+        </div>
+
+        <div class="similar-beats-block" id="similarBeatsSection" style="display: none;">
+          <h4 class="bm-lic-heading" data-i18n="similarBeatsTitle">Похожие биты</h4>
+          <div class="similar-beats-list" id="similarBeatsList"></div>
         </div>
       </div>
     </div>
   </aside>
 
   <!-- =====================================================================
-       МОДАЛЬНОЕ ОКНО: ПРАЙС-ЛИСТ
+       МОДАЛЬНОЕ ОКНО: ПРАЙС-ЛИСТ И ТАБЛИЦА СРАВНЕНИЯ ЛИЦЕНЗИЙ
        ===================================================================== -->
   <div class="modal-backdrop" id="priceModal">
-    <div class="modal-card">
+    <div class="modal-card price-modal-wide">
       <div class="modal-head">
-        <h3 data-i18n="priceModalTitle">Прайс-лист и условия лицензий</h3>
+        <h3 data-i18n="priceModalTitle">Прайс-лист и сравнение лицензий</h3>
         <button class="circle-icon-btn sm-close" data-close-modal="priceModal" type="button" title="Закрыть" data-i18n-title="titleClose">
           <img src="icons/close.png" alt="Закрыть" class="custom-icon" />
         </button>
       </div>
       <div id="priceListContainer" class="price-table-list"></div>
+      <div id="priceComparisonTableWrap" class="price-compare-wrap"></div>
     </div>
   </div>
-
   <!-- =====================================================================
        МОДАЛЬНОЕ ОКНО: ДОКУМЕНТЫ
        ===================================================================== -->
@@ -441,7 +492,7 @@
 
       <label class="checkbox-agree">
         <input type="checkbox" id="demoAgreeCheck" />
-        <span data-i18n="demoAgreeLabel">Я принимаю условия использования демо-версии</span>
+        <span data-i18n="demoAgreeLabel">Я ознакомился с правилами и обязуюсь указывать автора</span>
       </label>
 
       <div class="modal-footer-btns">
@@ -453,7 +504,6 @@
       </div>
     </div>
   </div>
-
   <!-- =====================================================================
        МОДАЛЬНОЕ ОКНО: КОРЗИНА С ПРОМОКОДАМИ
        ===================================================================== -->
@@ -492,7 +542,6 @@
   </div>
 
   <div class="toast-banner" id="toastBanner"></div>
-
   <!-- =====================================================================
        НИЖНИЙ АУДИОПЛЕЕР В СТИЛЕ SPOTIFY
        ===================================================================== -->
@@ -511,7 +560,6 @@
         <img src="icons/heart.png" alt="В избранное" class="custom-icon" id="spHeartIcon" />
       </button>
     </div>
-
     <div class="sp-center">
       <div class="sp-controls-row">
         <button class="sp-ctrl-ico" id="spShuffleBtn" type="button" title="Перемешать" data-i18n-title="titleShuffle">
@@ -544,7 +592,6 @@
         <span id="spDuration">0:00</span>
       </div>
     </div>
-
     <div class="sp-right">
       <button class="sp-ctrl-ico" id="spInfoBtn" type="button" title="Информация о бите" data-i18n-title="titleBeatInfo">
         <img src="icons/sidebar.png" alt="Инфо" class="custom-icon" />
@@ -564,6 +611,6 @@
   </div>
 
   <audio id="mainAudio" preload="metadata"></audio>
-  <script src="app.js?v=11"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>

@@ -5,6 +5,10 @@ const CONFIG = {
     TRACKOUT: 4000,
     EXCLUSIVE: 10000
   },
+  bpmBounds: {
+    min: 60,
+    max: 220
+  },
   robokassa: {
     merchantLogin: "",
     testMode: true
@@ -26,6 +30,7 @@ const STATE = {
   banners: [],
   promocodes: {},
   favorites: JSON.parse(localStorage.getItem("schuur_favs") || "[]"),
+  recentPlayed: JSON.parse(localStorage.getItem("schuur_recent_beats") || "[]"),
   favSearchQuery: "",
   favSortBy: localStorage.getItem("schuur_fav_sort") || "recent",
   favLayout: localStorage.getItem("schuur_fav_layout") || "list",
@@ -36,7 +41,8 @@ const STATE = {
   sortBy: "newest",
   selectedGenre: "",
   selectedKey: "",
-  selectedBpm: "",
+  bpmMin: CONFIG.bpmBounds.min,
+  bpmMax: CONFIG.bpmBounds.max,
   currentPage: 1,
   currentBeatId: null,
   isPlaying: false,
@@ -52,6 +58,83 @@ const STATE = {
   carouselTimer: null,
   toastTimer: null
 };
+function applyResponsiveZoomAndHeader() {
+  const screenW = window.innerWidth;
+  const dpr = window.devicePixelRatio || 1;
+  let zoomVal = 1;
+
+  if (screenW > 1024) {
+    // Базовый эталон: 2K монитор (2560px) при масштабе 100%
+    const effectiveWidth = screenW * (dpr > 1.25 ? 1.06 : 1);
+    if (effectiveWidth < 2480) {
+      zoomVal = Math.max(0.76, Math.min(1, effectiveWidth / 2560));
+    } else if (effectiveWidth > 2680) {
+      zoomVal = Math.min(1.3, effectiveWidth / 2560);
+    }
+  }
+
+  document.documentElement.style.setProperty("--site-zoom", zoomVal.toFixed(4));
+
+  const header = document.getElementById("siteHeader");
+  if (!header) return;
+
+  const leftDrawerOpen = document.body.classList.contains("fav-drawer-open");
+  const rightDrawerOpen = document.body.classList.contains("drawer-open");
+  const openDrawersWidth = (leftDrawerOpen ? 440 : 0) + (rightDrawerOpen ? 440 : 0);
+  const availableHeaderSpace = screenW / zoomVal - openDrawersWidth;
+
+  const shouldCompact = screenW <= 1280 || availableHeaderSpace < 1160;
+  header.classList.toggle("compact-header", shouldCompact);
+
+  if (!shouldCompact) {
+    header.classList.remove("search-expanded");
+  }
+}
+
+function fitHashtagsSingleLine() {
+  document.querySelectorAll(".nb-tags, .hashtags-row, .row-tags").forEach((container) => {
+    if (container.closest(".beat-drawer")) return;
+
+    const pills = Array.from(container.querySelectorAll(".hash-pill"));
+    const oldMore = container.querySelector(".hash-more-pill");
+    if (oldMore) oldMore.remove();
+
+    pills.forEach((p) => {
+      p.style.display = "";
+    });
+
+    if (pills.length <= 1) return;
+
+    const containerWidth = container.clientWidth;
+    if (containerWidth <= 0) return;
+
+    let usedWidth = 0;
+    const gap = 5;
+    const reserveForMore = 38;
+    let hiddenCount = 0;
+
+    for (let i = 0; i < pills.length; i++) {
+      const pill = pills[i];
+      const w = pill.offsetWidth;
+      const isLast = i === pills.length - 1;
+      const limit = isLast ? containerWidth : containerWidth - reserveForMore;
+
+      if (usedWidth + w <= limit) {
+        usedWidth += w + gap;
+      } else {
+        pill.style.display = "none";
+        hiddenCount++;
+      }
+    }
+
+    if (hiddenCount > 0) {
+      const moreBadge = document.createElement("span");
+      moreBadge.className = "hash-more-pill";
+      moreBadge.textContent = `+${hiddenCount}`;
+      container.appendChild(moreBadge);
+    }
+  });
+}
 function escapeHtml(str) {
   if (str === null || str === undefined) return "";
   return String(str)
@@ -112,6 +195,8 @@ function renderEqHtml() {
 }
 document.addEventListener("DOMContentLoaded", async () => {
   try {
+    applyResponsiveZoomAndHeader();
+
     const cacheBust = `?v=${Date.now()}`;
     const [textsRes, beatsRes, bannersRes, promosRes] = await Promise.all([
       fetch(`texts.json${cacheBust}`),
@@ -136,14 +221,17 @@ document.addEventListener("DOMContentLoaded", async () => {
       hashtags: Array.isArray(beat.hashtags) ? beat.hashtags : []
     }));
 
+    initBpmBoundsFromBeats();
     preloadBannerImages();
     initEventListeners();
     initVoiceSearch();
+    initKeyboardShortcuts();
     populateFilterDropdowns();
     applyLanguage(STATE.lang);
     updateHeaderBadges();
     renderFavoritesDrawer();
     initAudioPlayer();
+    applyResponsiveZoomAndHeader();
 
     const params = new URLSearchParams(window.location.search);
     const sharedBeatId = Number(params.get("beat"));
@@ -258,7 +346,7 @@ function initVoiceSearch() {
         msg =
           STATE.lang === "en"
             ? "Speech service network error"
-            : "Ошибка сети распознавания речи (проверьте интернет или VPN)";
+            : "Ошибка сети распознавания речи";
       }
       showToast(msg);
     };
@@ -277,6 +365,45 @@ function initVoiceSearch() {
       activeRecognition = null;
       voiceBtn.classList.remove("recording");
       showToast(t.voiceErrorToast || "Не удалось запустить микрофон");
+    }
+  });
+}
+
+function initKeyboardShortcuts() {
+  document.addEventListener("keydown", (e) => {
+    const active = document.activeElement;
+    const isTyping =
+      active &&
+      (["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName) || active.isContentEditable);
+
+    if (isTyping) return;
+    if (!STATE.currentBeatId) return;
+
+    const audio = document.getElementById("mainAudio");
+    const seekBar = document.getElementById("spSeekBar");
+    if (!audio) return;
+
+    if (e.code === "ArrowRight") {
+      e.preventDefault();
+      if (Number.isFinite(audio.duration)) {
+        audio.currentTime = Math.min(audio.duration, audio.currentTime + 5);
+        if (seekBar && audio.duration > 0) {
+          seekBar.value = (audio.currentTime / audio.duration) * 100;
+          updateRangeVisuals(seekBar);
+        }
+      }
+    } else if (e.code === "ArrowLeft") {
+      e.preventDefault();
+      if (Number.isFinite(audio.duration)) {
+        audio.currentTime = Math.max(0, audio.currentTime - 5);
+        if (seekBar && audio.duration > 0) {
+          seekBar.value = (audio.currentTime / audio.duration) * 100;
+          updateRangeVisuals(seekBar);
+        }
+      }
+    } else if (e.code === "Space") {
+      e.preventDefault();
+      togglePlayBeat(STATE.currentBeatId);
     }
   });
 }
@@ -584,8 +711,10 @@ function initCarouselTransitions() {
 
   let lastIsMobile = window.innerWidth <= 768;
   window.addEventListener("resize", () => {
+    applyResponsiveZoomAndHeader();
     moveCarouselTo(STATE.carouselIndex, false);
     updatePopularArrowsVisibility();
+    fitHashtagsSingleLine();
     const isMobileNow = window.innerWidth <= 768;
     if (isMobileNow !== lastIsMobile) {
       lastIsMobile = isMobileNow;
@@ -594,14 +723,25 @@ function initCarouselTransitions() {
   });
 }
 
+function isAnyFilterActive() {
+  return Boolean(
+    STATE.searchQuery ||
+      STATE.selectedGenre ||
+      STATE.selectedKey ||
+      STATE.bpmMin > CONFIG.bpmBounds.min ||
+      STATE.bpmMax < CONFIG.bpmBounds.max
+  );
+}
+
 function renderAllSections() {
   renderNewBeats();
   renderPopularBeats();
   renderFilteredAllBeats();
   syncPlayIconsEverywhere();
+  requestAnimationFrame(fitHashtagsSingleLine);
 }
 
-function renderHashtagButtons(hashtags, limit = 8) {
+function renderHashtagButtons(hashtags, limit = 12) {
   return hashtags
     .slice(0, limit)
     .map((tag) => {
@@ -616,7 +756,7 @@ function renderNewBeats() {
   const grid = document.getElementById("newBeatsGrid");
   if (!section || !grid) return;
 
-  if (STATE.searchQuery || STATE.selectedGenre || STATE.selectedKey || STATE.selectedBpm) {
+  if (isAnyFilterActive()) {
     section.style.display = "none";
     return;
   }
@@ -632,7 +772,7 @@ function createNewBeatCardHtml(beat) {
   const isFav = STATE.favorites.includes(beat.id);
   const isCurrentPlaying = STATE.currentBeatId === beat.id && STATE.isPlaying;
   const metaParts = [beat.genre, beat.bpm ? `${beat.bpm} BPM` : "", beat.key, beat.detune].filter(Boolean);
-  const tagsHtml = renderHashtagButtons(beat.hashtags, 5);
+  const tagsHtml = renderHashtagButtons(beat.hashtags, 8);
   const priceRange = getBeatPriceRangeText(beat);
 
   return `
@@ -705,7 +845,7 @@ function renderPopularBeats() {
 
   const t = getLangData();
 
-  if (STATE.searchQuery || STATE.selectedGenre || STATE.selectedKey || STATE.selectedBpm) {
+  if (isAnyFilterActive()) {
     section.style.display = "none";
     return;
   }
@@ -733,7 +873,8 @@ function renderPopularBeats() {
         .filter(Boolean)
         .join(" • ");
 
-      const tagsHtml = renderHashtagButtons(beat.hashtags, 6);
+      const tagsHtml = renderHashtagButtons(beat.hashtags, 8);
+      const priceRange = getBeatPriceRangeText(beat);
 
       return `
         <article class="pop-card ${rankClass} ${isCurrentPlaying ? "playing" : ""}" data-beat-id="${beat.id}" data-action="open-info">
@@ -783,9 +924,7 @@ function renderPopularBeats() {
             <div class="pop-specs">${escapeHtml(specs)}</div>
           </div>
 
-          <button type="button" class="pop-info-btn" data-action="open-info" data-beat-id="${beat.id}">
-            ${escapeHtml(t.btnOpenBeatInfo || "Открыть инфу о бите →")}
-          </button>
+          <div class="pop-bottom-price">${escapeHtml(priceRange)}</div>
         </article>
       `;
     })
@@ -837,7 +976,9 @@ function renderFilteredAllBeats() {
   const filtered = STATE.beats.filter((beat) => {
     if (STATE.selectedGenre && beat.genre !== STATE.selectedGenre) return false;
     if (STATE.selectedKey && beat.key !== STATE.selectedKey) return false;
-    if (STATE.selectedBpm && Number(beat.bpm) !== Number(STATE.selectedBpm)) return false;
+
+    const beatBpm = Number(beat.bpm) || 0;
+    if (beatBpm > 0 && (beatBpm < STATE.bpmMin || beatBpm > STATE.bpmMax)) return false;
 
     if (STATE.searchQuery) {
       const q = STATE.searchQuery.toLowerCase().replace(/^#/, "");
@@ -861,16 +1002,17 @@ function renderFilteredAllBeats() {
     countLabel.textContent = (t.catalogCountFormat || "Найдено битов: {count}").replace("{count}", filtered.length);
   }
 
+  // Очередь плеера строго соответствует текущим активным фильтрам
   STATE.queue = filtered.map((b) => b.id);
 
   if (filtered.length === 0) {
     const emptyText = t.emptyCatalog || "По вашему запросу биты не найдены.";
-    grid.innerHTML = `<div style="color: var(--text-sub); padding: 16px 0; text-align: center; grid-column: 1 / -1;">${escapeHtml(emptyText)}</div>`;
+    grid.innerHTML = `<div style="color: var(--text-sub); padding: 24px 0; text-align: center;">${escapeHtml(emptyText)}</div>`;
     if (pagBar) pagBar.innerHTML = "";
     return;
   }
 
-  const perPage = window.innerWidth <= 768 ? 6 : 20;
+  const perPage = window.innerWidth <= 768 ? 8 : 15;
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
   if (STATE.currentPage > totalPages) STATE.currentPage = totalPages;
   if (STATE.currentPage < 1) STATE.currentPage = 1;
@@ -935,6 +1077,7 @@ function renderPaginationBar(totalPages) {
       STATE.currentPage = Number(btn.dataset.page);
       renderFilteredAllBeats();
       syncPlayIconsEverywhere();
+      requestAnimationFrame(fitHashtagsSingleLine);
       document.getElementById("allBeatsSection")?.scrollIntoView({ behavior: "smooth" });
     });
   });
@@ -945,6 +1088,8 @@ function createStandardTrackRowHtml(beat) {
   const isFav = STATE.favorites.includes(beat.id);
   const isCurrentPlaying = STATE.currentBeatId === beat.id && STATE.isPlaying;
   const metaParts = [beat.genre, beat.bpm ? `${beat.bpm} BPM` : "", beat.key, beat.detune].filter(Boolean);
+  const tagsHtml = renderHashtagButtons(beat.hashtags, 10);
+  const priceRange = getBeatPriceRangeText(beat);
 
   return `
     <div class="track-row" data-beat-id="${beat.id}" data-action="open-info">
@@ -968,36 +1113,54 @@ function createStandardTrackRowHtml(beat) {
           </div>
         </div>
 
-        <div style="min-width: 0; flex: 1;">
+        <div class="row-meta-col">
           <div class="row-title">${escapeHtml(beat.title)}</div>
           <div class="row-sub">${escapeHtml(metaParts.join(" • "))}</div>
         </div>
       </div>
 
-      <div class="row-actions">
-        <button
-          type="button"
-          class="sq-btn"
-          data-action="open-info"
-          data-beat-id="${beat.id}"
-          title="${escapeHtml(t.titleChooseLicense || "Выбрать лицензию")}"
-        >
-          <img src="icons/cart.png" alt="Cart" class="custom-icon" />
-        </button>
+      <div class="row-middle-tags">
+        <div class="row-tags">${tagsHtml}</div>
+      </div>
 
-        <button
-          type="button"
-          class="sq-btn ${isFav ? "liked" : ""}"
-          data-action="toggle-fav"
-          data-beat-id="${beat.id}"
-          title="${escapeHtml(t.titleAddFav || "В избранное")}"
-        >
-          <img
-            src="${isFav ? "icons/heart-active.png" : "icons/heart.png"}"
-            alt="Favorite"
-            class="custom-icon ${isFav ? "heart-is-active" : ""}"
-          />
-        </button>
+      <div class="row-right-group">
+        <div class="row-price-label">${escapeHtml(priceRange)}</div>
+
+        <div class="row-actions">
+          <button
+            type="button"
+            class="sq-btn"
+            data-action="download-demo"
+            data-beat-id="${beat.id}"
+            title="${escapeHtml(t.downloadDemoBtn || "Скачать демо")}"
+          >
+            <img src="icons/download.png" alt="Demo" class="custom-icon" />
+          </button>
+
+          <button
+            type="button"
+            class="sq-btn"
+            data-action="open-info"
+            data-beat-id="${beat.id}"
+            title="${escapeHtml(t.titleChooseLicense || "Выбрать лицензию")}"
+          >
+            <img src="icons/cart.png" alt="Cart" class="custom-icon" />
+          </button>
+
+          <button
+            type="button"
+            class="sq-btn ${isFav ? "liked" : ""}"
+            data-action="toggle-fav"
+            data-beat-id="${beat.id}"
+            title="${escapeHtml(t.titleAddFav || "В избранное")}"
+          >
+            <img
+              src="${isFav ? "icons/heart-active.png" : "icons/heart.png"}"
+              alt="Favorite"
+              class="custom-icon ${isFav ? "heart-is-active" : ""}"
+            />
+          </button>
+        </div>
       </div>
     </div>
   `;
@@ -1017,19 +1180,89 @@ function searchByHashtag(tagText) {
   document.getElementById("allBeatsSection")?.scrollIntoView({ behavior: "smooth" });
 }
 
+function recordRecentlyPlayed(beatId) {
+  const id = Number(beatId);
+  if (!id) return;
+  STATE.recentPlayed = [id, ...STATE.recentPlayed.filter((item) => item !== id)].slice(0, 10);
+  localStorage.setItem("schuur_recent_beats", JSON.stringify(STATE.recentPlayed));
+  renderRecentlyPlayed();
+}
+
+function renderRecentlyPlayed() {
+  const section = document.getElementById("recentPlayedSection");
+  const listEl = document.getElementById("recentPlayedList");
+  if (!section || !listEl) return;
+
+  const t = getLangData();
+  const recentBeats = STATE.recentPlayed
+    .map((id) => STATE.beats.find((b) => b.id === Number(id)))
+    .filter(Boolean);
+
+  if (recentBeats.length === 0) {
+    section.style.display = "none";
+    listEl.innerHTML = "";
+    return;
+  }
+
+  section.style.display = "block";
+  listEl.innerHTML = recentBeats
+    .map((beat) => {
+      const isPlayingThis = STATE.currentBeatId === beat.id && STATE.isPlaying;
+      const meta = [beat.genre, beat.bpm ? `${beat.bpm} BPM` : "", beat.key].filter(Boolean).join(" • ");
+
+      return `
+        <div class="fav-item-card" data-action="open-info" data-beat-id="${beat.id}">
+          <div class="fav-item-left">
+            <div class="fav-item-cover ${isPlayingThis ? "playing" : ""}" data-action="play-pause" data-beat-id="${beat.id}">
+              <img src="${escapeHtml(beat.cover)}" alt="${escapeHtml(beat.title)}" class="track-thumb-img" onerror="handleCoverError(this)" />
+              <div class="fav-item-play-overlay">
+                <div class="mini-play-circle">
+                  ${renderEqHtml()}
+                  <img src="${isPlayingThis ? "icons/pause.png" : "icons/play.png"}" alt="Play" class="custom-icon" />
+                </div>
+              </div>
+            </div>
+            <div class="fav-item-meta">
+              <div class="fav-item-title">${escapeHtml(beat.title)}</div>
+              <div class="fav-item-sub">${escapeHtml(meta)}</div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="sq-btn"
+            data-action="open-info"
+            data-beat-id="${beat.id}"
+            title="${escapeHtml(t.titleChooseLicense || "Выбрать лицензию")}"
+          >
+            <img src="icons/cart.png" alt="Cart" class="custom-icon" />
+          </button>
+        </div>
+      `;
+    })
+    .join("");
+}
+
 function openFavoritesDrawer() {
   const drawer = document.getElementById("favDrawer");
   if (!drawer) return;
-  if (window.innerWidth <= 1180) {
+
+  const leftDrawerOpen = true;
+  const rightDrawerOpen = document.body.classList.contains("drawer-open");
+  if (window.innerWidth <= 1480 && rightDrawerOpen) {
     closeBeatDrawer();
   }
+
   renderFavoritesDrawer();
   drawer.classList.add("open");
   document.body.classList.add("fav-drawer-open");
   updateHeaderBadges();
+  applyResponsiveZoomAndHeader();
+
   setTimeout(() => {
     moveCarouselTo(STATE.carouselIndex, false);
     updatePopularArrowsVisibility();
+    fitHashtagsSingleLine();
   }, 300);
 }
 
@@ -1038,53 +1271,63 @@ function closeFavoritesDrawer() {
   if (!drawer || !drawer.classList.contains("open")) return;
   drawer.classList.remove("open");
   document.body.classList.remove("fav-drawer-open");
+  document.getElementById("favViewMenu")?.classList.remove("open");
   updateHeaderBadges();
+  applyResponsiveZoomAndHeader();
+
   setTimeout(() => {
     moveCarouselTo(STATE.carouselIndex, false);
     updatePopularArrowsVisibility();
+    fitHashtagsSingleLine();
   }, 300);
 }
 
 function toggleFavoritesDrawer() {
   const drawer = document.getElementById("favDrawer");
   if (!drawer) return;
-  if (drawer.classList.contains("open")) {
-    closeFavoritesDrawer();
-  } else {
-    openFavoritesDrawer();
-  }
+  if (drawer.classList.contains("open")) closeFavoritesDrawer();
+  else openFavoritesDrawer();
 }
 
 function renderFavoritesDrawer() {
   const listEl = document.getElementById("favDrawerList");
-  const countBadge = document.getElementById("favDrawerTotalCount");
+  const totalEl = document.getElementById("favDrawerTotalCount");
   const sortLabelEl = document.getElementById("favCurrentSortLabel");
   if (!listEl) return;
 
   const t = getLangData();
-  if (countBadge) countBadge.textContent = STATE.favorites.length;
 
-  listEl.className = `fav-drawer-body layout-${STATE.favLayout}`;
+  if (totalEl) totalEl.textContent = STATE.favorites.length;
 
-  document.querySelectorAll("[data-fav-layout]").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.favLayout === STATE.favLayout);
-  });
-
-  const sortMap = {
+  const sortNames = {
     recent: t.favSortRecent || "Недавние",
-    oldest: t.favSortOldest || "Недавно добавленные",
+    oldest: t.favSortOldest || "Сначала старые",
     alpha: t.favSortAlpha || "По алфавиту",
     bpm: t.favSortBpm || "По BPM"
   };
-  if (sortLabelEl) sortLabelEl.textContent = sortMap[STATE.favSortBy] || sortMap.recent;
+  if (sortLabelEl) sortLabelEl.textContent = sortNames[STATE.favSortBy] || sortMapFallback(sortNames);
 
   document.querySelectorAll("[data-fav-sort]").forEach((btn) => {
     btn.classList.toggle("selected", btn.dataset.favSort === STATE.favSortBy);
   });
 
+  document.querySelectorAll("[data-fav-layout]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.favLayout === STATE.favLayout);
+  });
+
+  listEl.className = `fav-drawer-body layout-${STATE.favLayout}`;
+
   let favBeats = STATE.favorites
     .map((id) => STATE.beats.find((b) => b.id === Number(id)))
     .filter(Boolean);
+
+  if (STATE.favSortBy === "recent") {
+    favBeats.reverse();
+  } else if (STATE.favSortBy === "alpha") {
+    favBeats.sort((a, b) => a.title.localeCompare(b.title));
+  } else if (STATE.favSortBy === "bpm") {
+    favBeats.sort((a, b) => (a.bpm || 0) - (b.bpm || 0));
+  }
 
   if (STATE.favSearchQuery) {
     const q = STATE.favSearchQuery.toLowerCase().replace(/^#/, "");
@@ -1096,86 +1339,152 @@ function renderFavoritesDrawer() {
     );
   }
 
-  if (STATE.favSortBy === "recent") {
-    favBeats = [...favBeats].reverse();
-  } else if (STATE.favSortBy === "alpha") {
-    favBeats.sort((a, b) => a.title.localeCompare(b.title));
-  } else if (STATE.favSortBy === "bpm") {
-    favBeats.sort((a, b) => (a.bpm || 0) - (b.bpm || 0));
-  }
-
   if (favBeats.length === 0) {
     const msg = STATE.favSearchQuery
-      ? t.emptyCatalog || "По вашему запросу биты не найдены."
+      ? t.emptyCatalog || "Ничего не найдено."
       : t.emptyFavorites || "В избранном пока нет битов. Нажмите ♡ на любом треке.";
     listEl.innerHTML = `<div class="fav-empty-box">${escapeHtml(msg)}</div>`;
+  } else {
+    listEl.innerHTML = favBeats
+      .map((beat) => {
+        const isPlayingThis = STATE.currentBeatId === beat.id && STATE.isPlaying;
+        const meta = [beat.genre, beat.bpm ? `${beat.bpm} BPM` : "", beat.key].filter(Boolean).join(" • ");
+
+        return `
+          <div class="fav-item-card" data-action="open-info" data-beat-id="${beat.id}">
+            <div class="fav-item-left">
+              <div class="fav-item-cover ${isPlayingThis ? "playing" : ""}" data-action="play-pause" data-beat-id="${beat.id}">
+                <img src="${escapeHtml(beat.cover)}" alt="${escapeHtml(beat.title)}" class="track-thumb-img" onerror="handleCoverError(this)" />
+                <div class="fav-item-play-overlay">
+                  <div class="mini-play-circle">
+                    ${renderEqHtml()}
+                    <img src="${isPlayingThis ? "icons/pause.png" : "icons/play.png"}" alt="Play" class="custom-icon" />
+                  </div>
+                </div>
+              </div>
+              <div class="fav-item-meta">
+                <div class="fav-item-title">${escapeHtml(beat.title)}</div>
+                <div class="fav-item-sub">${escapeHtml(meta)}</div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="sq-btn liked fav-item-remove"
+              data-action="toggle-fav"
+              data-beat-id="${beat.id}"
+              title="${escapeHtml(t.titleRemove || "Удалить из избранного")}"
+            >
+              <img src="icons/heart-active.png" alt="Remove" class="custom-icon heart-is-active" />
+            </button>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  renderRecentlyPlayed();
+}
+
+function sortMapFallback(map) {
+  return map.recent;
+}
+
+function toggleModal(modalId, onBeforeOpen) {
+  const el = document.getElementById(modalId);
+  if (!el) return;
+  if (el.classList.contains("open")) {
+    el.classList.remove("open");
+  } else {
+    if (typeof onBeforeOpen === "function") onBeforeOpen();
+    el.classList.add("open");
+  }
+}
+
+function openModal(modalId) {
+  const el = document.getElementById(modalId);
+  if (el) el.classList.add("open");
+}
+
+function closeModal(modalId) {
+  const el = document.getElementById(modalId);
+  if (el) el.classList.remove("open");
+}
+
+function getSimilarBeats(targetBeat, limit = 3) {
+  if (!targetBeat) return [];
+  const targetTags = new Set(targetBeat.hashtags.map((t) => String(t).toLowerCase()));
+
+  return STATE.beats
+    .filter((b) => b.id !== targetBeat.id)
+    .map((candidate) => {
+      let score = 0;
+      if (candidate.genre && targetBeat.genre && candidate.genre.toLowerCase() === targetBeat.genre.toLowerCase()) {
+        score += 40;
+      }
+      if (candidate.bpm && targetBeat.bpm) {
+        const diff = Math.abs(candidate.bpm - targetBeat.bpm);
+        if (diff <= 5) score += 25;
+        else if (diff <= 15) score += 15;
+        else if (diff <= 25) score += 6;
+      }
+      if (candidate.key && targetBeat.key && candidate.key === targetBeat.key) {
+        score += 12;
+      }
+      candidate.hashtags.forEach((tag) => {
+        if (targetTags.has(String(tag).toLowerCase())) score += 10;
+      });
+      return { beat: candidate, score };
+    })
+    .sort((a, b) => b.score - a.score || b.beat.id - a.beat.id)
+    .slice(0, limit)
+    .map((entry) => entry.beat);
+}
+
+function renderSimilarBeatsInDrawer(beat) {
+  const section = document.getElementById("similarBeatsSection");
+  const listEl = document.getElementById("similarBeatsList");
+  if (!section || !listEl) return;
+
+  const t = getLangData();
+  const similar = getSimilarBeats(beat, 3);
+
+  if (similar.length === 0) {
+    section.style.display = "none";
+    listEl.innerHTML = "";
     return;
   }
 
-  listEl.innerHTML = favBeats
-    .map((beat) => {
-      const isCurrentPlaying = STATE.currentBeatId === beat.id && STATE.isPlaying;
-      const meta = [beat.genre, beat.bpm ? `${beat.bpm} BPM` : "", beat.key].filter(Boolean).join(" • ");
+  section.style.display = "block";
+  listEl.innerHTML = similar
+    .map((sim) => {
+      const isPlayingThis = STATE.currentBeatId === sim.id && STATE.isPlaying;
+      const meta = [sim.genre, sim.bpm ? `${sim.bpm} BPM` : "", sim.key].filter(Boolean).join(" • ");
+      const priceText = getBeatPriceRangeText(sim);
+
       return `
-        <div class="fav-item-card" data-beat-id="${beat.id}" data-action="open-info">
-          <div class="fav-item-left">
-            <div class="fav-item-cover ${isCurrentPlaying ? "playing" : ""}" data-action="play-pause" data-beat-id="${beat.id}">
-              <img
-                src="${escapeHtml(beat.cover)}"
-                alt="${escapeHtml(beat.title)}"
-                class="track-thumb-img"
-                onerror="handleCoverError(this)"
-              />
+        <div class="sim-beat-row" data-action="open-info" data-beat-id="${sim.id}">
+          <div class="sim-beat-left">
+            <div class="sim-beat-cover ${isPlayingThis ? "playing" : ""}" data-action="play-pause" data-beat-id="${sim.id}">
+              <img src="${escapeHtml(sim.cover)}" alt="${escapeHtml(sim.title)}" class="track-thumb-img" onerror="handleCoverError(this)" />
               <div class="fav-item-play-overlay">
                 <div class="mini-play-circle">
                   ${renderEqHtml()}
-                  <img
-                    src="${isCurrentPlaying ? "icons/pause.png" : "icons/play.png"}"
-                    alt="Play"
-                    class="custom-icon"
-                  />
+                  <img src="${isPlayingThis ? "icons/pause.png" : "icons/play.png"}" alt="Play" class="custom-icon" />
                 </div>
               </div>
             </div>
-            <div class="fav-item-meta">
-              <div class="fav-item-title">${escapeHtml(beat.title)}</div>
-              <div class="fav-item-sub">${escapeHtml(meta)}</div>
+            <div class="sim-beat-meta">
+              <div class="sim-beat-title">${escapeHtml(sim.title)}</div>
+              <div class="sim-beat-sub">${escapeHtml(meta)}</div>
             </div>
           </div>
-          <button
-            type="button"
-            class="sq-btn liked fav-item-remove"
-            data-action="toggle-fav"
-            data-beat-id="${beat.id}"
-            title="${escapeHtml(t.titleRemove || "Удалить")}"
-          >
-            <img src="icons/heart-active.png" alt="Remove" class="custom-icon heart-is-active" />
-          </button>
+
+          <span style="font-size: 12px; font-weight: 800; color: #fff; white-space: nowrap;">${escapeHtml(priceText)}</span>
         </div>
       `;
     })
     .join("");
-}
-
-function toggleModal(modalId, onBeforeOpen) {
-  const el = document.getElementById(modalId);
-  if (!el) return;
-  if (el.classList.contains("open")) {
-    el.classList.remove("open");
-  } else {
-    if (typeof onBeforeOpen === "function") onBeforeOpen();
-    el.classList.add("open");
-  }
-}
-
-function openModal(modalId) {
-  const el = document.getElementById(modalId);
-  if (el) el.classList.add("open");
-}
-
-function closeModal(modalId) {
-  const el = document.getElementById(modalId);
-  if (el) el.classList.remove("open");
 }
 
 function openBeatDrawer(beatId, allowToggle = true) {
@@ -1188,7 +1497,7 @@ function openBeatDrawer(beatId, allowToggle = true) {
     return;
   }
 
-  if (window.innerWidth <= 1180) {
+  if (window.innerWidth <= 1480 && document.body.classList.contains("fav-drawer-open")) {
     closeFavoritesDrawer();
   }
 
@@ -1255,12 +1564,16 @@ function openBeatDrawer(beatId, allowToggle = true) {
     });
   });
 
+  renderSimilarBeatsInDrawer(beat);
+
   drawer.classList.add("open");
   document.body.classList.add("drawer-open");
+  applyResponsiveZoomAndHeader();
 
   setTimeout(() => {
     moveCarouselTo(STATE.carouselIndex, false);
     updatePopularArrowsVisibility();
+    fitHashtagsSingleLine();
   }, 300);
 }
 
@@ -1269,147 +1582,12 @@ function closeBeatDrawer() {
   if (!drawer || !drawer.classList.contains("open")) return;
   drawer.classList.remove("open");
   document.body.classList.remove("drawer-open");
+  applyResponsiveZoomAndHeader();
 
   setTimeout(() => {
     moveCarouselTo(STATE.carouselIndex, false);
     updatePopularArrowsVisibility();
-  }, 300);
-}
-
-function shareCurrentBeat(beatId) {
-  const url = `${window.location.origin}${window.location.pathname}?beat=${beatId}`;
-  const t = getLangData();
-  const toastMsg = t.linkCopiedToast || "Ссылка на бит скопирована";
-
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).then(() => showToast(toastMsg));
-  } else {
-    const tempInput = document.createElement("input");
-    tempInput.value = url;
-    document.body.appendChild(tempInput);
-    tempInput.select();
-    document.execCommand("copy");
-    document.body.removeChild(tempInput);
-    showToast(toastMsg);
-  }
-}
-
-function toggleModal(modalId, onBeforeOpen) {
-  const el = document.getElementById(modalId);
-  if (!el) return;
-  if (el.classList.contains("open")) {
-    el.classList.remove("open");
-  } else {
-    if (typeof onBeforeOpen === "function") onBeforeOpen();
-    el.classList.add("open");
-  }
-}
-
-function openModal(modalId) {
-  const el = document.getElementById(modalId);
-  if (el) el.classList.add("open");
-}
-
-function closeModal(modalId) {
-  const el = document.getElementById(modalId);
-  if (el) el.classList.remove("open");
-}
-
-function openBeatDrawer(beatId, allowToggle = true) {
-  const id = Number(beatId);
-  const drawer = document.getElementById("beatDrawer");
-  if (!drawer) return;
-
-  if (allowToggle && drawer.classList.contains("open") && Number(drawer.dataset.activeBeatId) === id) {
-    closeBeatDrawer();
-    return;
-  }
-
-  if (window.innerWidth <= 1180) {
-    closeFavoritesDrawer();
-  }
-
-  const beat = STATE.beats.find((b) => b.id === id);
-  if (!beat) return;
-
-  const t = getLangData();
-  drawer.dataset.activeBeatId = beat.id;
-
-  const coverEl = document.getElementById("bmCover");
-  coverEl.dataset.fallbackTried = "";
-  coverEl.onload = () => setBlurBackground("drawerBgBlur", coverEl.src);
-  coverEl.src = beat.cover;
-  setBlurBackground("drawerBgBlur", beat.cover);
-
-  document.getElementById("bmTitle").textContent = beat.title;
-  const specs = [beat.genre, beat.bpm ? `${beat.bpm} BPM` : "", beat.key, beat.detune].filter(Boolean);
-  document.getElementById("bmSpecs").textContent = specs.join(" • ");
-
-  document.getElementById("bmHashtags").innerHTML = renderHashtagButtons(beat.hashtags, 12);
-
-  syncBeatDrawerControls(beat.id);
-
-  const licOrder = ["MP3", "WAV", "TRACKOUT", "EXCLUSIVE"];
-  const licListEl = document.getElementById("bmLicensesList");
-
-  licListEl.innerHTML = licOrder
-    .map((tier) => {
-      const rubPrice = (beat.prices && beat.prices[tier]) || CONFIG.defaultPrices[tier];
-      const licInfo = (t.licenses && t.licenses[tier]) || { name: tier, desc: "" };
-      const inCart = STATE.cart.some((item) => item.beatId === beat.id && item.tier === tier);
-      const isWavPopular = tier === "WAV";
-      const popularBadgeHtml = isWavPopular
-        ? `<span class="popular-choice-badge">${escapeHtml(t.popularChoiceBadge || "Популярный выбор")}</span>`
-        : "";
-
-      return `
-        <div class="lic-box ${isWavPopular ? "popular-choice" : ""}">
-          <div class="lic-info-col">
-            <div class="lic-title-text"><span>${escapeHtml(licInfo.name)}</span>${popularBadgeHtml}</div>
-            <div class="lic-desc-text">${escapeHtml(licInfo.desc)}</div>
-          </div>
-          <div class="lic-buy-col">
-            <span class="lic-price-tag">${escapeHtml(formatPrice(rubPrice))}</span>
-            <button
-              type="button"
-              class="pill-btn ${inCart ? "in-cart-active" : "bordeaux"}"
-              data-toggle-cart-beat="${beat.id}"
-              data-toggle-cart-tier="${tier}"
-            >
-              ${escapeHtml(inCart ? t.btnInCart || "В корзине" : t.btnBuyNow || "Купить")}
-            </button>
-          </div>
-        </div>
-      `;
-    })
-    .join("");
-
-  licListEl.querySelectorAll("[data-toggle-cart-beat]").forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      toggleCartItem(Number(btn.dataset.toggleCartBeat), btn.dataset.toggleCartTier);
-      openBeatDrawer(beat.id, false);
-    });
-  });
-
-  drawer.classList.add("open");
-  document.body.classList.add("drawer-open");
-
-  setTimeout(() => {
-    moveCarouselTo(STATE.carouselIndex, false);
-    updatePopularArrowsVisibility();
-  }, 300);
-}
-
-function closeBeatDrawer() {
-  const drawer = document.getElementById("beatDrawer");
-  if (!drawer || !drawer.classList.contains("open")) return;
-  drawer.classList.remove("open");
-  document.body.classList.remove("drawer-open");
-
-  setTimeout(() => {
-    moveCarouselTo(STATE.carouselIndex, false);
-    updatePopularArrowsVisibility();
+    fitHashtagsSingleLine();
   }, 300);
 }
 
@@ -1450,10 +1628,10 @@ function syncBeatDrawerControls(beatId) {
   if (favText) favText.textContent = isFav ? t.btnInFavorites || "В избранном" : t.toFavBtn || "В избранное";
 }
 
-
 function renderPriceListContent() {
   const t = getLangData();
   const container = document.getElementById("priceListContainer");
+  const compareWrap = document.getElementById("priceComparisonTableWrap");
   if (!container) return;
   const tiers = ["MP3", "WAV", "TRACKOUT", "EXCLUSIVE"];
 
@@ -1477,6 +1655,67 @@ function renderPriceListContent() {
       `;
     })
     .join("");
+
+  if (compareWrap) {
+    const isEn = STATE.lang === "en";
+    const rows = isEn
+      ? [
+          ["Audio Formats", "MP3 (320 kbps)", "WAV 24-bit + MP3", "Stems + WAV + MP3", "Stems + WAV + MP3"],
+          ["Streaming Limit", "Up to 10,000", "Up to 100,000", "Unlimited", "Unlimited"],
+          ["Commercial Distribution", "✓", "✓", "✓", "✓"],
+          ["Live Shows & Radio", "Non-profit", "✓", "✓", "✓"],
+          ["Music Video Monetization", "1 video", "✓", "✓", "✓"],
+          ["Exclusive Rights (Removed from store)", "—", "—", "—", "✓"],
+          ["Single Intro Producer Tag", "✓", "✓", "✓", "✓"],
+          ["Signed License Agreement (in DM)", "✓", "✓", "✓", "✓"]
+        ]
+      : [
+          ["Форматы файлов", "MP3 (320 kbps)", "WAV 24-bit + MP3", "Stems + WAV + MP3", "Stems + WAV + MP3"],
+          ["Лимит прослушиваний", "До 10 000", "До 100 000", "Безлимит", "Безлимит"],
+          ["Дистрибуция на площадки", "✓", "✓", "✓", "✓"],
+          ["Концерты и радио", "Некоммерч.", "✓", "✓", "✓"],
+          ["Монетизация клипов", "1 клип", "✓", "✓", "✓"],
+          ["Полный выкуп (удаление из каталога)", "—", "—", "—", "✓"],
+          ["Один фирменный войстег в начале", "✓", "✓", "✓", "✓"],
+          ["Именной договор с подписью (в ЛС)", "✓", "✓", "✓", "✓"]
+        ];
+
+    const featureHeader = isEn ? "License Features" : "Параметры тарифа";
+    const renderCell = (val) => {
+      if (val === "✓") return `<span class="cmp-yes">✓</span>`;
+      if (val === "—") return `<span class="cmp-no">—</span>`;
+      return escapeHtml(val);
+    };
+
+    compareWrap.innerHTML = `
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>${escapeHtml(featureHeader)}</th>
+            <th>MP3</th>
+            <th class="col-wav">WAV</th>
+            <th>Trackout</th>
+            <th>Exclusive</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows
+            .map(
+              (r) => `
+                <tr>
+                  <td>${escapeHtml(r[0])}</td>
+                  <td>${renderCell(r[1])}</td>
+                  <td>${renderCell(r[2])}</td>
+                  <td>${renderCell(r[3])}</td>
+                  <td>${renderCell(r[4])}</td>
+                </tr>
+              `
+            )
+            .join("")}
+        </tbody>
+      </table>
+    `;
+  }
 }
 
 function openDocumentModal(docKey) {
@@ -1507,7 +1746,6 @@ function openDemoDownloadModal(beatId) {
 
   openModal("demoModal");
 }
-
 
 function toggleFavorite(beatId) {
   const id = Number(beatId);
@@ -1737,7 +1975,6 @@ function handleCheckout() {
   window.location.href = CONFIG.robokassa.merchantLogin ? "success.html" : "success.html?demo_pay=1";
 }
 
-
 function updateRangeVisuals(rangeEl) {
   if (!rangeEl) return;
   const min = Number(rangeEl.min) || 0;
@@ -1836,6 +2073,7 @@ function togglePlayBeat(beatId) {
     audio.src = beat.audio;
     audio.play();
     STATE.isPlaying = true;
+    recordRecentlyPlayed(id);
 
     const playerEl = document.getElementById("spotifyPlayer");
     playerEl.style.display = "grid";
@@ -1910,7 +2148,12 @@ function syncPlayIconsEverywhere() {
     if (iconImg) {
       iconImg.src = isThisPlaying ? "icons/pause.png" : "icons/play.png";
     }
-    if (btn.classList.contains("row-cover") || btn.classList.contains("nb-cover") || btn.classList.contains("fav-item-cover")) {
+    if (
+      btn.classList.contains("row-cover") ||
+      btn.classList.contains("nb-cover") ||
+      btn.classList.contains("fav-item-cover") ||
+      btn.classList.contains("sim-beat-cover")
+    ) {
       btn.classList.toggle("playing", isThisPlaying);
     }
     const popCard = btn.closest(".pop-card");
@@ -1944,6 +2187,48 @@ function formatTime(sec) {
   return `${m}:${s < 10 ? "0" : ""}${s}`;
 }
 
+function initBpmBoundsFromBeats() {
+  const bpms = STATE.beats.map((b) => Number(b.bpm)).filter((v) => v > 0);
+  const minVal = bpms.length ? Math.min(60, Math.min(...bpms)) : 60;
+  const maxVal = bpms.length ? Math.max(220, Math.max(...bpms)) : 220;
+
+  CONFIG.bpmBounds.min = minVal;
+  CONFIG.bpmBounds.max = maxVal;
+  STATE.bpmMin = minVal;
+  STATE.bpmMax = maxVal;
+
+  ["bpmMinRange", "bpmMaxRange", "bpmMinInput", "bpmMaxInput"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.min = minVal;
+    el.max = maxVal;
+  });
+
+  syncBpmSliderUI();
+}
+
+function syncBpmSliderUI() {
+  const minRange = document.getElementById("bpmMinRange");
+  const maxRange = document.getElementById("bpmMaxRange");
+  const minInput = document.getElementById("bpmMinInput");
+  const maxInput = document.getElementById("bpmMaxInput");
+  const fill = document.getElementById("bpmDualRangeFill");
+  const readout = document.getElementById("bpmRangeReadout");
+
+  if (minRange) minRange.value = STATE.bpmMin;
+  if (maxRange) maxRange.value = STATE.bpmMax;
+  if (minInput) minInput.value = STATE.bpmMin;
+  if (maxInput) maxInput.value = STATE.bpmMax;
+  if (readout) readout.textContent = `${STATE.bpmMin} – ${STATE.bpmMax}`;
+
+  if (fill) {
+    const total = CONFIG.bpmBounds.max - CONFIG.bpmBounds.min || 1;
+    const leftPct = ((STATE.bpmMin - CONFIG.bpmBounds.min) / total) * 100;
+    const rightPct = 100 - ((STATE.bpmMax - CONFIG.bpmBounds.min) / total) * 100;
+    fill.style.left = `${Math.max(0, leftPct)}%`;
+    fill.style.right = `${Math.max(0, rightPct)}%`;
+  }
+}
 
 function populateFilterDropdowns() {
   const genreSel = document.getElementById("genreFilter");
@@ -1973,7 +2258,8 @@ function resetAllFilters() {
   STATE.sortBy = "newest";
   STATE.selectedGenre = "";
   STATE.selectedKey = "";
-  STATE.selectedBpm = "";
+  STATE.bpmMin = CONFIG.bpmBounds.min;
+  STATE.bpmMax = CONFIG.bpmBounds.max;
   STATE.currentPage = 1;
 
   const searchInp = document.getElementById("searchInput");
@@ -1986,9 +2272,8 @@ function resetAllFilters() {
   if (gSel) gSel.value = "";
   const kSel = document.getElementById("keyFilter");
   if (kSel) kSel.value = "";
-  const bInp = document.getElementById("bpmFilter");
-  if (bInp) bInp.value = "";
 
+  syncBpmSliderUI();
   updateHeaderBadges();
   renderAllSections();
 }
@@ -2011,14 +2296,28 @@ function initEventListeners() {
     document.getElementById("faqSection")?.scrollIntoView({ behavior: "smooth" });
   });
 
+  const siteHeader = document.getElementById("siteHeader");
   const searchInput = document.getElementById("searchInput");
   const clearSearchBtn = document.getElementById("clearSearchBtn");
+
+  document.getElementById("compactSearchOpenBtn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    siteHeader?.classList.add("search-expanded");
+    searchInput?.focus();
+  });
+
+  document.getElementById("compactSearchCloseBtn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    siteHeader?.classList.remove("search-expanded");
+  });
+
   searchInput?.addEventListener("input", () => {
     STATE.searchQuery = searchInput.value.trim();
     STATE.currentPage = 1;
     if (clearSearchBtn) clearSearchBtn.style.display = STATE.searchQuery ? "flex" : "none";
     renderAllSections();
   });
+
   clearSearchBtn?.addEventListener("click", () => {
     if (searchInput) searchInput.value = "";
     STATE.searchQuery = "";
@@ -2036,6 +2335,17 @@ function initEventListeners() {
   document.getElementById("closeFavDrawerBtn")?.addEventListener("click", closeFavoritesDrawer);
   document.getElementById("openPriceModalBtn")?.addEventListener("click", () => {
     toggleModal("priceModal", renderPriceListContent);
+  });
+  document.getElementById("bmOpenPriceTableBtn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleModal("priceModal", renderPriceListContent);
+  });
+
+  document.getElementById("clearRecentPlayedBtn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    STATE.recentPlayed = [];
+    localStorage.setItem("schuur_recent_beats", "[]");
+    renderRecentlyPlayed();
   });
 
   const favMiniSearchBox = document.getElementById("favMiniSearchBox");
@@ -2097,7 +2407,7 @@ function initEventListeners() {
     });
   });
 
-  document.getElementById("favDrawerList")?.addEventListener("click", (e) => {
+  document.querySelector(".fav-drawer-scroll")?.addEventListener("click", (e) => {
     const actionBtn = e.target.closest("[data-action]");
     if (!actionBtn) return;
     e.stopPropagation();
@@ -2108,13 +2418,24 @@ function initEventListeners() {
     else if (action === "toggle-fav") toggleFavorite(beatId);
     else if (action === "open-info") openBeatDrawer(beatId, true);
   });
+
+  document.getElementById("similarBeatsList")?.addEventListener("click", (e) => {
+    const actionBtn = e.target.closest("[data-action]");
+    if (!actionBtn) return;
+    e.stopPropagation();
+    const action = actionBtn.dataset.action;
+    const beatId = Number(actionBtn.dataset.beatId);
+
+    if (action === "play-pause") togglePlayBeat(beatId);
+    else if (action === "open-info") openBeatDrawer(beatId, false);
+  });
+
   const langMenuBtn = document.getElementById("openLangMenuBtn");
   const langDropdownMenu = document.getElementById("langDropdownMenu");
   langMenuBtn?.addEventListener("click", (e) => {
     e.stopPropagation();
     langDropdownMenu?.classList.toggle("open");
   });
-
   document.addEventListener("click", (e) => {
     const tagBtn = e.target.closest("[data-tag-search]");
     if (tagBtn) {
@@ -2198,11 +2519,46 @@ function initEventListeners() {
     STATE.currentPage = 1;
     renderAllSections();
   });
-  document.getElementById("bpmFilter")?.addEventListener("input", (e) => {
-    STATE.selectedBpm = e.target.value.trim();
+
+  const bpmMinRange = document.getElementById("bpmMinRange");
+  const bpmMaxRange = document.getElementById("bpmMaxRange");
+  const bpmMinInput = document.getElementById("bpmMinInput");
+  const bpmMaxInput = document.getElementById("bpmMaxInput");
+
+  bpmMinRange?.addEventListener("input", () => {
+    const val = Math.min(Number(bpmMinRange.value), STATE.bpmMax);
+    STATE.bpmMin = val;
     STATE.currentPage = 1;
+    syncBpmSliderUI();
     renderAllSections();
   });
+
+  bpmMaxRange?.addEventListener("input", () => {
+    const val = Math.max(Number(bpmMaxRange.value), STATE.bpmMin);
+    STATE.bpmMax = val;
+    STATE.currentPage = 1;
+    syncBpmSliderUI();
+    renderAllSections();
+  });
+
+  bpmMinInput?.addEventListener("change", () => {
+    let val = Number(bpmMinInput.value) || CONFIG.bpmBounds.min;
+    val = Math.max(CONFIG.bpmBounds.min, Math.min(val, STATE.bpmMax));
+    STATE.bpmMin = val;
+    STATE.currentPage = 1;
+    syncBpmSliderUI();
+    renderAllSections();
+  });
+
+  bpmMaxInput?.addEventListener("change", () => {
+    let val = Number(bpmMaxInput.value) || CONFIG.bpmBounds.max;
+    val = Math.min(CONFIG.bpmBounds.max, Math.max(val, STATE.bpmMin));
+    STATE.bpmMax = val;
+    STATE.currentPage = 1;
+    syncBpmSliderUI();
+    renderAllSections();
+  });
+
   document.getElementById("randomBeatBtn")?.addEventListener("click", playRandomBeatFromCatalog);
   document.getElementById("resetFiltersBtn")?.addEventListener("click", resetAllFilters);
 
@@ -2217,6 +2573,7 @@ function initEventListeners() {
 
     if (action === "play-pause") togglePlayBeat(beatId);
     else if (action === "toggle-fav") toggleFavorite(beatId);
+    else if (action === "download-demo") openDemoDownloadModal(beatId);
     else if (action === "open-info") openBeatDrawer(beatId, true);
   });
 
