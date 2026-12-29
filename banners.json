@@ -1,0 +1,11 @@
+[
+  {
+    "id": 1,
+    "images": {
+      "ru": "covers/banner1ru.png",
+      "en": "covers/banner1eng.png"
+    },
+    "url": "https://t.me",
+    "erid": ""
+  }
+]

@@ -1,4 +1,8 @@
-/* style.css — Spotify Dark × Deep Bordeaux (#9e1b32) for schuur-store */
+/* ==========================================================================
+   STYLE.CSS — SCHUUR-STORE (SPOTIFY DARK × DEEP BORDEAUX #9E1B32)
+   Полностью адаптивный дизайн (от смартфонов 360px до мониторов 2K / 4K)
+   ========================================================================== */
+
 :root {
   --bg-base: #000000;
   --bg-surface: #121212;
@@ -10,7 +14,12 @@
   --text-sub: #a7a7a7;
   --accent: #9e1b32;
   --accent-hover: #be223e;
-  --accent-soft: rgba(158, 27, 50, 0.18);
+  --accent-soft: rgba(158, 27, 50, 0.2);
+
+  /* Цвета пьедестала Топ-3 */
+  --gold: #d4af37;
+  --silver: #c0c0c0;
+  --bronze: #cd7f32;
 }
 
 * {
@@ -18,6 +27,7 @@
   margin: 0;
   padding: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -26,16 +36,46 @@ body {
   padding-bottom: 96px;
   line-height: 1.45;
   font-size: 14px;
+  overflow-x: hidden;
 }
 
 a {
   color: inherit;
   text-decoration: none;
 }
+/* ==========================================================================
+   1. КАСТОМНЫЕ ИКОНКИ (512x512 PNG ЧЁРНЫЕ -> БЕЛЫЕ / БОРДОВЫЕ ЧЕРЕЗ CSS)
+   ========================================================================== */
+.custom-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  /* Превращает чёрную PNG-иконку с прозрачным фоном в идеально белую */
+  filter: brightness(0) invert(1);
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
 
-/* === HEADER (SPOTIFY STYLE) === */
-header {
-  background: var(--bg-base);
+/* Активное сердечко перекрашиваем в фирменный бордово-красный оттенок */
+.custom-icon.heart-is-active {
+  filter: brightness(0) saturate(100%) invert(21%) sepia(86%) saturate(3451%) hue-rotate(338deg) brightness(86%) contrast(97%);
+}
+
+/* Главная иконка Play/Pause на белом кружке в нижнем плеере остаётся чёрной */
+.player-main-icon {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+/* ==========================================================================
+   2. ШАПКА САЙТА (HEADER)
+   ========================================================================== */
+.site-header {
+  background: rgba(0, 0, 0, 0.92);
+  backdrop-filter: blur(12px);
   padding: 12px 24px;
   position: sticky;
   top: 0;
@@ -44,44 +84,38 @@ header {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  width: 100%;
 }
 
 .header-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
+  flex-shrink: 0;
 }
 
+/* Большое лого 512x350 на прозрачном фоне без белых плашек */
 .brand-logo {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-weight: 800;
-  font-size: 17px;
-  letter-spacing: -0.3px;
   cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.brand-logo:hover {
+  opacity: 0.88;
 }
 
 .brand-logo img {
-  height: 28px;
-  border-radius: 4px;
-  background: #fff;
-  padding: 1px 4px;
-}
-
-.brand-badge {
-  background: var(--accent);
-  color: #fff;
-  font-size: 10px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-weight: 800;
-  text-transform: uppercase;
+  height: 50px;
+  width: auto;
+  object-fit: contain;
+  display: block;
 }
 
 .circle-icon-btn {
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   background: var(--bg-card);
   border: 1px solid transparent;
@@ -98,37 +132,38 @@ header {
 .circle-icon-btn:hover,
 .circle-icon-btn.active {
   background: var(--bg-elevated);
+  border-color: #3a3a3a;
   color: #fff;
   transform: scale(1.04);
 }
 
-.circle-icon-btn.heart-active {
-  color: var(--accent-hover);
+.circle-icon-btn.sm-close {
+  width: 34px;
+  height: 34px;
 }
 
 .badge-dot {
   position: absolute;
-  top: -2px;
-  right: -2px;
+  top: -3px;
+  right: -3px;
   background: var(--accent);
   color: #fff;
   font-size: 10px;
   font-weight: 700;
-  min-width: 17px;
-  height: 17px;
+  min-width: 18px;
+  height: 18px;
   border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0 4px;
+  pointer-events: none;
 }
-
 .header-center {
   display: flex;
   align-items: center;
-  gap: 10px;
   flex: 1;
-  max-width: 500px;
+  max-width: 560px;
 }
 
 .search-pill {
@@ -136,7 +171,7 @@ header {
   background: var(--bg-card);
   border: 1px solid transparent;
   border-radius: 500px;
-  padding: 9px 16px;
+  padding: 10px 16px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -158,30 +193,47 @@ header {
   outline: none;
 }
 
+.search-clear-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  opacity: 0.7;
+}
+
+.search-clear-btn:hover {
+  opacity: 1;
+}
+
 .header-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .pill-btn {
   background: var(--bg-card);
   border: 1px solid var(--border);
   color: #fff;
-  padding: 8px 15px;
+  padding: 9px 16px;
   border-radius: 500px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   transition: 0.15s;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
 }
 
 .pill-btn:hover {
   background: var(--bg-elevated);
-  transform: scale(1.03);
+  border-color: #444;
+  transform: scale(1.02);
 }
 
 .pill-btn.bordeaux {
@@ -194,106 +246,135 @@ header {
   border-color: var(--accent-hover);
 }
 
-.pill-btn:disabled {
+.pill-btn:disabled,
+.pill-btn.disabled-link {
   opacity: 0.4;
-  cursor: not-allowed;
+  pointer-events: none;
   transform: none;
 }
-
-/* === MAIN WRAPPER === */
-.main-wrap {
-  max-width: 1360px;
-  margin: 0 auto;
-  background: var(--bg-surface);
-  border-radius: 12px;
-  padding: 24px;
-  min-height: calc(100vh - 80px);
+/* ==========================================================================
+   3. ПРОМО-КАРУСЕЛЬ (1200x520 ПО ЦЕНТРУ + ПЛАВНОЕ ЗАТУХАНИЕ СОСЕДЕЙ ПО КРАЯМ)
+   ========================================================================== */
+.promo-section {
+  width: 100%;
+  margin: 8px auto 24px;
+  position: relative;
+  overflow: hidden;
 }
 
-/* === TOP PROMO CAROUSEL (CENTER + SIDE PREVIEWS) === */
-.promo-carousel {
+.promo-viewport {
   position: relative;
-  margin-bottom: 28px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
-  border-radius: 12px;
+  /* Плавное растворение соседних слайдов по левому и правому краям экрана */
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.35) 10%,
+    #000000 24%,
+    #000000 76%,
+    rgba(0, 0, 0, 0.35) 90%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.35) 10%,
+    #000000 24%,
+    #000000 76%,
+    rgba(0, 0, 0, 0.35) 90%,
+    transparent 100%
+  );
 }
 
 .carousel-track {
   display: flex;
-  gap: 16px;
-  transition: transform 0.35s cubic-bezier(0.25, 1, 0.5, 1);
-  padding: 0 14%;
+  align-items: center;
+  gap: 24px;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 
+/* Строгий формат 1200x520 для каждого баннера без растягивания */
 .promo-slide {
-  flex: 0 0 100%;
-  min-height: 215px;
-  border-radius: 12px;
-  padding: 24px 32px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
+  flex: 0 0 min(1200px, 84vw);
+  aspect-ratio: 1200 / 520;
+  border-radius: 16px;
   position: relative;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background-size: cover;
-  background-position: center;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--bg-card);
+  cursor: pointer;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  opacity: 0.45;
+  transform: scale(0.95);
 }
 
-.promo-slide h3 {
-  font-size: 22px;
-  font-weight: 800;
-  margin-bottom: 6px;
-  z-index: 2;
+.promo-slide.is-center {
+  opacity: 1;
+  transform: scale(1);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.75);
 }
 
-.promo-slide p {
-  font-size: 13px;
-  color: #d4d4d4;
-  max-width: 540px;
-  z-index: 2;
+.promo-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .promo-erid {
   position: absolute;
-  top: 8px;
-  right: 10px;
+  top: 10px;
+  right: 12px;
   font-size: 10px;
-  background: rgba(0, 0, 0, 0.65);
-  color: #aaa;
-  padding: 2px 6px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #bbb;
+  padding: 2px 7px;
   border-radius: 4px;
   z-index: 2;
+  pointer-events: none;
 }
 
 .car-arrow {
   position: absolute;
-  top: 46%;
+  top: 50%;
   transform: translateY(-50%);
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(18, 18, 18, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   color: #fff;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 5;
+  z-index: 10;
+  transition: 0.15s;
 }
 
-.car-arrow:hover { background: var(--accent); }
-.car-arrow.prev { left: 10px; }
-.car-arrow.next { right: 10px; }
+.car-arrow:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.car-arrow.prev {
+  left: max(16px, calc(50% - 620px));
+}
+
+.car-arrow.next {
+  right: max(16px, calc(50% - 620px));
+}
 
 .car-dots {
   display: flex;
   justify-content: center;
-  gap: 6px;
-  margin-top: 10px;
+  gap: 7px;
+  margin-top: 12px;
 }
 
 .car-dot {
@@ -308,34 +389,55 @@ header {
 
 .car-dot.active {
   background: var(--accent-hover);
-  width: 20px;
+  width: 22px;
   border-radius: 4px;
+}
+/* ==========================================================================
+   4. ОСНОВНОЙ КОНТЕЙНЕР (РАСТЯГИВАЕТСЯ НА ВЕСЬ 2K-ЭКРАН БЕЗ ЧЁРНЫХ ПОЛОС)
+   ========================================================================== */
+.main-wrap {
+  width: calc(100% - 32px);
+  max-width: 100%;
+  margin: 0 auto;
+  background: var(--bg-surface);
+  border-radius: 14px;
+  padding: 28px;
+}
+
+.catalog-section {
+  margin-bottom: 38px;
+}
+
+.catalog-section:last-child {
+  margin-bottom: 0;
 }
 
 .section-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .section-head h2 {
-  font-size: 22px;
+  font-size: 23px;
   font-weight: 800;
   letter-spacing: -0.4px;
 }
-/* === 2-COLUMN TRACK ROWS (NEW & ALL BEATS) === */
-.tracks-grid-2col {
+
+/* ==========================================================================
+   5. РЕЗИНОВАЯ СЕТКА ТРЕКОВ («НОВЫЕ БИТЫ» И «ВСЕ БИТЫ»)
+   ========================================================================== */
+.tracks-grid-responsive {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-  margin-bottom: 34px;
+  grid-template-columns: repeat(auto-fill, minmax(430px, 1fr));
+  gap: 14px;
 }
 
 .track-row {
   background: var(--bg-card);
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 10px 14px;
   display: flex;
   align-items: center;
@@ -348,6 +450,7 @@ header {
 
 .track-row:hover {
   background: var(--bg-card-hover);
+  border-color: #333;
 }
 
 .track-row.is-new-card {
@@ -356,14 +459,15 @@ header {
 
 .new-pill-tag {
   position: absolute;
-  top: -8px;
+  top: -9px;
   right: 14px;
   background: var(--accent);
   color: #fff;
   font-size: 10px;
   font-weight: 700;
-  padding: 1px 8px;
+  padding: 2px 9px;
   border-radius: 10px;
+  pointer-events: none;
 }
 
 .row-left {
@@ -376,9 +480,9 @@ header {
 
 .row-cover {
   position: relative;
-  width: 54px;
-  height: 54px;
-  border-radius: 6px;
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
   overflow: hidden;
   flex-shrink: 0;
   background: #222;
@@ -394,12 +498,10 @@ header {
 .row-play-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.58);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
-  font-size: 18px;
   opacity: 0;
   transition: 0.15s;
 }
@@ -410,7 +512,7 @@ header {
 }
 
 .row-cover.playing .row-play-overlay {
-  background: rgba(158, 27, 50, 0.85);
+  background: rgba(158, 27, 50, 0.88);
 }
 
 .row-title {
@@ -428,7 +530,7 @@ header {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 .row-actions {
@@ -439,43 +541,40 @@ header {
 }
 
 .sq-btn {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 8px;
   background: var(--bg-elevated);
   border: 1px solid transparent;
-  color: var(--text-sub);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   transition: 0.15s;
-  font-size: 16px;
 }
 
 .sq-btn:hover {
-  background: #333;
-  color: #fff;
+  background: #363636;
+  border-color: #4a4a4a;
 }
 
 .sq-btn.liked {
-  color: var(--accent-hover);
   background: var(--accent-soft);
-  border-color: rgba(190, 34, 62, 0.4);
+  border-color: rgba(190, 34, 62, 0.5);
 }
-
-/* === POPULAR TOP-10 CAROUSEL === */
+/* ==========================================================================
+   6. ПОПУЛЯРНЫЕ БИТЫ + ПЬЕДЕСТАЛ ТОП-3 (ЗОЛОТО, СЕРЕБРО, БРОНЗА)
+   ========================================================================== */
 .pop-wrapper {
   position: relative;
-  margin-bottom: 36px;
 }
 
 .pop-scroller {
   display: flex;
-  gap: 16px;
+  gap: 18px;
   overflow-x: auto;
   scroll-behavior: smooth;
-  padding-bottom: 6px;
+  padding: 4px 2px 8px;
   scrollbar-width: none;
 }
 
@@ -484,10 +583,10 @@ header {
 }
 
 .pop-card {
-  flex: 0 0 215px;
+  flex: 0 0 230px;
   background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -498,20 +597,36 @@ header {
 
 .pop-card:hover {
   background: var(--bg-card-hover);
-  border-color: #3d3d3d;
+  transform: translateY(-2px);
+}
+
+/* Эффект пьедестала для мест #1, #2, #3 (рамка + свечение + цветной бейдж) */
+.pop-card.rank-1 {
+  border-color: var(--gold);
+  box-shadow: 0 0 18px rgba(212, 175, 55, 0.22);
+}
+
+.pop-card.rank-2 {
+  border-color: var(--silver);
+  box-shadow: 0 0 18px rgba(192, 192, 192, 0.2);
+}
+
+.pop-card.rank-3 {
+  border-color: var(--bronze);
+  box-shadow: 0 0 18px rgba(205, 127, 50, 0.22);
 }
 
 .pop-cover-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 1/1;
-  border-radius: 8px;
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
   overflow: hidden;
   margin-bottom: 12px;
   background: #222;
 }
 
-.pop-cover-wrap img {
+.pop-cover-wrap img.pop-cover-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -522,45 +637,87 @@ header {
   position: absolute;
   top: 8px;
   left: 8px;
-  background: rgba(18, 18, 18, 0.85);
+  background: rgba(14, 14, 14, 0.88);
   color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 3px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 9px;
   border-radius: 500px;
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(6px);
+  z-index: 2;
 }
 
-.spotify-fab {
+.pop-card.rank-1 .rank-badge {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.pop-card.rank-2 .rank-badge {
+  color: var(--silver);
+  border-color: var(--silver);
+}
+
+.pop-card.rank-3 .rank-badge {
+  color: var(--bronze);
+  border-color: var(--bronze);
+}
+/* Блок кнопок поверх обложки популярного бита: Избранное слева от Play */
+.pop-overlay-controls {
   position: absolute;
   bottom: 8px;
   right: 8px;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
-  border: none;
-  font-size: 16px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+  gap: 8px;
   opacity: 0;
   transform: translateY(6px);
   transition: 0.2s;
-  cursor: pointer;
+  z-index: 3;
 }
 
-.pop-card:hover .spotify-fab,
-.pop-card.playing .spotify-fab {
+.pop-card:hover .pop-overlay-controls,
+.pop-card.playing .pop-overlay-controls {
   opacity: 1;
   transform: translateY(0);
 }
 
+.pop-fav-fab {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(18, 18, 18, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: 0.15s;
+}
+
+.pop-fav-fab:hover {
+  transform: scale(1.08);
+  border-color: #fff;
+}
+
+.spotify-fab {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+  transition: 0.15s;
+}
+
 .spotify-fab:hover {
   background: var(--accent-hover);
-  transform: scale(1.06) !important;
+  transform: scale(1.08);
 }
 
 .pop-title {
@@ -586,6 +743,7 @@ header {
   font-size: 11px;
   padding: 2px 8px;
   border-radius: 500px;
+  white-space: nowrap;
 }
 
 .pop-specs {
@@ -600,7 +758,7 @@ header {
   background: var(--bg-elevated);
   border: 1px solid #333;
   color: #fff;
-  padding: 8px 10px;
+  padding: 9px 10px;
   border-radius: 8px;
   font-size: 12px;
   font-weight: 600;
@@ -619,11 +777,11 @@ header {
 
 .pop-next-arrow {
   position: absolute;
-  right: -12px;
+  right: -10px;
   top: 45%;
   transform: translateY(-50%);
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   background: var(--bg-elevated);
   border: 1px solid #444;
@@ -640,7 +798,9 @@ header {
   background: var(--accent);
 }
 
-/* === FILTERS BAR === */
+/* ==========================================================================
+   7. ПАНЕЛЬ ФИЛЬТРОВ
+   ========================================================================== */
 .filters-strip {
   display: flex;
   flex-wrap: wrap;
@@ -653,9 +813,9 @@ header {
   background: var(--bg-card);
   border: 1px solid var(--border);
   color: #fff;
-  padding: 8px 14px;
+  padding: 9px 15px;
   border-radius: 500px;
-  font-size: 12px;
+  font-size: 13px;
   outline: none;
 }
 
@@ -663,63 +823,105 @@ header {
 .dark-input:focus {
   border-color: var(--accent-hover);
 }
-
-/* === RIGHT DRAWER === */
-.drawer-overlay {
+/* ==========================================================================
+   8. ЦЕНТРАЛЬНЫЕ МОДАЛЬНЫЕ ОКНА (ИНФО О БИТЕ, ПРАЙС, ДОКУМЕНТЫ, ДЕМО, КОРЗИНА)
+   ========================================================================== */
+.modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.75);
+  background: rgba(0, 0, 0, 0.82);
   display: none;
-  z-index: 80;
-  backdrop-filter: blur(3px);
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 16px;
+  backdrop-filter: blur(4px);
 }
 
-.right-drawer {
-  position: fixed;
-  top: 0;
-  right: -480px;
-  width: 100%;
-  max-width: 450px;
-  height: 100vh;
-  background: var(--bg-surface);
-  border-left: 1px solid var(--border);
-  z-index: 90;
-  transition: right 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+.modal-backdrop.open {
   display: flex;
-  flex-direction: column;
-  overflow-y: auto;
+}
+
+.modal-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  max-width: 540px;
+  width: 100%;
   padding: 24px;
+  max-height: 88vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
 }
 
-.right-drawer.open {
-  right: 0;
+.beat-modal-card {
+  max-width: 620px;
 }
 
-.drawer-top {
+.doc-modal-card {
+  max-width: 640px;
+}
+
+.modal-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 16px;
+  gap: 12px;
 }
 
-.drawer-cover-img {
-  width: 170px;
-  height: 170px;
-  border-radius: 10px;
+.modal-head h3 {
+  font-size: 19px;
+  font-weight: 800;
+}
+
+/* Верхняя часть модального окна информации о бите */
+.beat-modal-top {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  margin-bottom: 18px;
+}
+
+.bm-cover-img {
+  width: 150px;
+  height: 150px;
+  border-radius: 12px;
   object-fit: cover;
-  margin-bottom: 14px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  flex-shrink: 0;
+  background: #222;
 }
 
-.drawer-desc {
-  background: var(--bg-card);
-  border-radius: 8px;
-  padding: 12px;
+.bm-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.bm-meta h2 {
+  font-size: 22px;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.bm-specs {
   font-size: 13px;
   color: var(--text-sub);
-  margin: 12px 0;
+  margin-bottom: 10px;
 }
 
+.bm-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.bm-lic-heading {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+/* Карточки выбора лицензии в модалке бита */
 .lic-box {
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -729,7 +931,7 @@ header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
 }
 
 .lic-box:hover {
@@ -737,80 +939,296 @@ header {
   background: var(--bg-card-hover);
 }
 
+.lic-info-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.lic-title-text {
+  font-weight: 700;
+  font-size: 14px;
+  color: #fff;
+}
+
+.lic-desc-text {
+  font-size: 12px;
+  color: var(--text-sub);
+  margin-top: 2px;
+}
+
+.lic-buy-col {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.lic-price-tag {
+  font-weight: 800;
+  font-size: 15px;
+  color: #fff;
+  white-space: nowrap;
+}
+
 .pay-notice {
   background: var(--accent-soft);
   border: 1px solid rgba(158, 27, 50, 0.45);
-  border-radius: 8px;
-  padding: 12px;
+  border-radius: 10px;
+  padding: 12px 14px;
   font-size: 12px;
   color: #eee;
-  margin-top: 12px;
-}
-/* === MODALS === */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.8);
-  display: none;
-  align-items: center;
-  justify-content: center;
-  z-index: 100;
-  padding: 16px;
-  backdrop-filter: blur(3px);
+  margin-top: 14px;
+  line-height: 1.5;
 }
 
-.modal-card {
-  background: var(--bg-surface);
+/* Прайс-лист: формат «Инфа | Цена» (без псевдо-кнопок и без переноса ₽) */
+.price-table-row {
+  background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  max-width: 460px;
-  width: 100%;
-  padding: 22px;
-  max-height: 85vh;
-  overflow-y: auto;
-}
-
-.modal-head {
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 14px;
+  justify-content: space-between;
+  gap: 16px;
 }
 
-.modal-head h3 {
-  font-size: 18px;
+.price-row-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.price-row-divider {
+  width: 1px;
+  height: 32px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+.price-row-value {
+  font-size: 16px;
   font-weight: 800;
+  color: var(--accent-hover);
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-width: 96px;
+  text-align: right;
+}
+
+/* Документы и правила демо */
+.doc-modal-body {
+  font-size: 13px;
+  color: #dcdcdc;
+  line-height: 1.65;
+}
+
+.doc-modal-body h4 {
+  color: #fff;
+  font-size: 15px;
+  margin: 14px 0 6px;
+}
+
+.doc-modal-body p {
+  margin-bottom: 10px;
 }
 
 .rules-box {
   background: var(--bg-card);
-  border-radius: 8px;
-  padding: 14px;
+  border-radius: 10px;
+  padding: 14px 16px;
   font-size: 13px;
   color: var(--text-sub);
   margin-bottom: 14px;
 }
 
-.rules-box li {
+.rules-box ul {
   margin-left: 18px;
-  margin-bottom: 6px;
+}
+
+.rules-box li {
+  margin-bottom: 8px;
 }
 
 .rules-box strong {
   color: #fff;
 }
 
+.checkbox-agree {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  cursor: pointer;
+  margin-bottom: 16px;
+  user-select: none;
+}
+
+.checkbox-agree input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.modal-footer-btns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+/* Корзина и промокоды */
 .cart-row {
   background: var(--bg-card);
-  border-radius: 8px;
-  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
   margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.promo-code-box {
+  margin: 14px 0;
+  padding: 12px;
+  background: var(--bg-card);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+.promo-input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.promo-input-row input {
+  flex: 1;
+  border-radius: 8px;
+  text-transform: uppercase;
+}
+
+.promo-status-msg {
+  font-size: 12px;
+  margin-top: 8px;
+  min-height: 16px;
+}
+
+.promo-status-msg.success {
+  color: #4ade80;
+}
+
+.promo-status-msg.error {
+  color: #f87171;
+}
+
+.cart-summary-box {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.summary-line {
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
-/* === BOTTOM SPOTIFY PLAYER (FULL CONTROLS) === */
+.summary-line.discount {
+  color: #4ade80;
+  font-weight: 600;
+}
+
+.summary-line.total {
+  font-size: 17px;
+  font-weight: 800;
+  color: #fff;
+  margin-top: 4px;
+}
+
+/* ==========================================================================
+   9. ВЫДВИГАЮЩАЯСЯ СНИЗУ ПАНЕЛЬ ВЫБОРА ЯЗЫКА (BOTTOM SHEET)
+   ========================================================================== */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.78);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 120;
+  backdrop-filter: blur(3px);
+}
+
+.sheet-backdrop.open {
+  display: flex;
+}
+
+.bottom-sheet {
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border);
+  border-radius: 20px 20px 0 0;
+  width: 100%;
+  max-width: 520px;
+  padding: 14px 24px 28px;
+  animation: slideUpSheet 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes slideUpSheet {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.sheet-handle {
+  width: 40px;
+  height: 4px;
+  background: #444;
+  border-radius: 4px;
+  margin: 0 auto 14px;
+}
+
+.lang-options-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lang-option-btn {
+  width: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: #fff;
+  padding: 14px 18px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.lang-option-btn:hover {
+  background: var(--bg-card-hover);
+  border-color: #444;
+}
+
+.lang-option-btn.selected {
+  border-color: var(--accent-hover);
+  background: var(--accent-soft);
+}
+/* ==========================================================================
+   10. НИЖНИЙ АУДИОПЛЕЕР В СТИЛЕ SPOTIFY (БЕЗ ЛИШНИХ КРУЖКОВ-ТОЧЕК)
+   ========================================================================== */
 .spotify-player {
   position: fixed;
   bottom: 0;
@@ -824,7 +1242,7 @@ header {
   grid-template-columns: 1fr 1.6fr 1fr;
   align-items: center;
   gap: 16px;
-  z-index: 75;
+  z-index: 85;
 }
 
 .sp-left {
@@ -834,12 +1252,13 @@ header {
   min-width: 0;
 }
 
-.sp-left img {
-  width: 52px;
-  height: 52px;
+.sp-left img#spCover {
+  width: 54px;
+  height: 54px;
   border-radius: 6px;
   object-fit: cover;
   flex-shrink: 0;
+  background: #222;
 }
 
 .sp-track-meta {
@@ -871,23 +1290,18 @@ header {
 .sp-heart-btn {
   background: none;
   border: none;
-  color: var(--text-sub);
-  font-size: 18px;
   cursor: pointer;
-  padding: 4px;
-  transition: 0.15s;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  transition: transform 0.15s;
 }
 
 .sp-heart-btn:hover {
-  color: #fff;
-  transform: scale(1.1);
+  transform: scale(1.12);
 }
-
-.sp-heart-btn.liked {
-  color: var(--accent-hover);
-}
-
 .sp-center {
   display: flex;
   flex-direction: column;
@@ -899,65 +1313,57 @@ header {
 .sp-controls-row {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 18px;
 }
 
 .sp-ctrl-ico {
   background: none;
   border: none;
-  color: var(--text-sub);
   cursor: pointer;
-  font-size: 15px;
+  padding: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
+  opacity: 0.72;
   transition: 0.15s;
-  position: relative;
 }
 
 .sp-ctrl-ico:hover {
-  color: #fff;
+  opacity: 1;
 }
 
+/* Активные Shuffle / Repeat подсвечиваются бордовым без точки-кружка снизу */
 .sp-ctrl-ico.active {
-  color: var(--accent-hover);
+  opacity: 1;
 }
 
-.sp-ctrl-ico.active::after {
-  content: "";
-  position: absolute;
-  bottom: -5px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--accent-hover);
+.sp-ctrl-ico.active .custom-icon {
+  filter: brightness(0) saturate(100%) invert(21%) sepia(86%) saturate(3451%) hue-rotate(338deg) brightness(86%) contrast(97%);
 }
 
 .sp-play-circle {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  background: #fff;
-  color: #000;
+  background: #ffffff;
   border: none;
-  font-size: 14px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: 0.15s;
+  transition: transform 0.15s;
 }
 
 .sp-play-circle:hover {
-  transform: scale(1.06);
+  transform: scale(1.07);
 }
 
 .sp-bar-row {
   width: 100%;
-  max-width: 560px;
+  max-width: 620px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   font-size: 11px;
   color: var(--text-sub);
 }
@@ -973,14 +1379,14 @@ header {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
+  gap: 14px;
 }
 
 .sp-vol-wrap {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 125px;
+  width: 130px;
 }
 
 .sp-vol-wrap input[type="range"] {
@@ -989,17 +1395,32 @@ header {
   cursor: pointer;
   height: 4px;
 }
-
-/* === 4-COLUMN FOOTER === */
+/* ==========================================================================
+   11. ПОДВАЛ САЙТА (FOOTER — НА ВСЮ ШИРИНУ КАК ОСНОВНОЙ КОНТЕЙНЕР)
+   ========================================================================== */
 .site-footer {
-  max-width: 1360px;
+  width: calc(100% - 32px);
+  max-width: 100%;
   margin: 24px auto 0;
   background: var(--bg-surface);
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 36px 28px;
   display: grid;
   grid-template-columns: 1.4fr 1fr 1fr 1.3fr;
   gap: 28px;
+}
+
+.footer-logo-img {
+  height: 64px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+  margin-bottom: 10px;
+}
+
+.footer-tagline {
+  color: var(--text-sub);
+  font-size: 13px;
 }
 
 .footer-socials {
@@ -1009,8 +1430,8 @@ header {
 }
 
 .soc-btn {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -1040,14 +1461,13 @@ header {
   gap: 8px;
 }
 
-.footer-col a,
 .footer-col span.f-link {
   color: var(--text-sub);
   font-size: 13px;
   cursor: pointer;
+  transition: color 0.15s;
 }
 
-.footer-col a:hover,
 .footer-col span.f-link:hover {
   color: #fff;
 }
@@ -1055,39 +1475,117 @@ header {
 .footer-col p {
   color: var(--text-sub);
   font-size: 12px;
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
-/* === ADMIN GENERATOR (?admin=1) === */
+/* ==========================================================================
+   12. АДМИН-ГЕНЕРАТОР (?admin=1)
+   ========================================================================== */
 .admin-panel {
   display: none;
   background: var(--bg-card);
   border: 1px solid var(--accent);
-  border-radius: 10px;
-  padding: 16px;
+  border-radius: 12px;
+  padding: 18px;
   margin-bottom: 24px;
 }
 
 .admin-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 10px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
+/* ==========================================================================
+   13. АДАПТАЦИЯ ПОД ПЛАНШЕТЫ И СМАРТФОНЫ
+   ========================================================================== */
+@media (max-width: 960px) {
+  .site-header {
+    flex-wrap: wrap;
+    padding: 10px 14px;
+  }
 
-@media (max-width: 860px) {
-  .tracks-grid-2col { grid-template-columns: 1fr; }
-  .site-footer { grid-template-columns: 1fr 1fr; }
-  header { padding: 10px 14px; flex-wrap: wrap; }
-  .carousel-track { padding: 0 4%; }
-  .promo-slide { min-height: 165px; }
+  .header-center {
+    order: 3;
+    max-width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .brand-logo img {
+    height: 40px;
+  }
+
+  .site-footer {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .promo-viewport {
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+  }
+
+  .promo-slide {
+    flex: 0 0 86vw;
+  }
 }
 
 @media (max-width: 768px) {
-  .spotify-player { grid-template-columns: 1fr auto; height: 74px; padding: 0 12px; }
-  .sp-right, .sp-bar-row { display: none; }
+  .main-wrap,
+  .site-footer {
+    width: calc(100% - 16px);
+    padding: 16px;
+  }
+
+  .tracks-grid-responsive {
+    grid-template-columns: 1fr;
+  }
+
+  .spotify-player {
+    grid-template-columns: 1fr auto;
+    height: 74px;
+    padding: 0 14px;
+  }
+
+  .sp-right,
+  .sp-bar-row {
+    display: none;
+  }
+
+  .beat-modal-top {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .bm-actions-row,
+  .hashtags-row {
+    justify-content: center;
+  }
+
+  .lic-box {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .lic-buy-col {
+    width: 100%;
+    justify-content: space-between;
+    margin-top: 6px;
+  }
 }
 
 @media (max-width: 520px) {
-  .site-footer { grid-template-columns: 1fr; }
+  .site-footer {
+    grid-template-columns: 1fr;
+  }
+
+  .circle-icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .pill-btn {
+    padding: 7px 12px;
+    font-size: 12px;
+  }
 }

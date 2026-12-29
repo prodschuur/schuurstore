@@ -6,18 +6,16 @@
     "bpm": 156,
     "key": "Bm",
     "detune": "",
-    "hashtags": ["emo rap", "sad", "guitar"],
-    "isNew": false,
-    "isPopular": true,
+    "hashtags": ["emo", "piano", "guitar", "rap"],
+    "popularRank": 2,
     "cover": "covers/insomniac.jpg",
     "audio": "audio/insomniac.mp3",
     "prices": {
-      "MP3": 1500,
-      "WAV": 3000,
-      "TRACKOUT": 6000,
-      "EXCLUSIVE": 15000
-    },
-    "fullDesc": "Инструментал Insomniac в жанре Emo Rap (156 BPM, Bm). Доступен для бесплатного скачивания демо-версии или покупки коммерческой лицензии."
+      "MP3": 500,
+      "WAV": 2000,
+      "TRACKOUT": 4000,
+      "EXCLUSIVE": 10000
+    }
   },
   {
     "id": 2,
@@ -26,57 +24,51 @@
     "bpm": 106,
     "key": "F#m",
     "detune": "",
-    "hashtags": ["emo rap", "atmospheric", "melodic"],
-    "isNew": true,
-    "isPopular": true,
+    "hashtags": ["emo", "acoustic", "guitar", "rap"],
+    "popularRank": 1,
     "cover": "covers/project_77.jpg",
     "audio": "audio/project_77.mp3",
     "prices": {
-      "MP3": 1500,
-      "WAV": 3000,
-      "TRACKOUT": 6000,
-      "EXCLUSIVE": 20000
-    },
-    "fullDesc": "Инструментал project_77 в жанре Emo Rap (106 BPM, F#m). Доступен для бесплатного скачивания демо-версии или покупки коммерческой лицензии."
+      "MP3": 500,
+      "WAV": 2000,
+      "TRACKOUT": 4000,
+      "EXCLUSIVE": 12000
+    }
   },
   {
     "id": 3,
     "title": "frostbite",
-    "genre": "Emo Rap",
-    "bpm": 106,
-    "key": "F#m",
-    "detune": "",
-    "hashtags": ["emo rap", "atmospheric", "melodic"],
-    "isNew": true,
-    "isPopular": false,
+    "genre": "Boom Bap",
+    "bpm": 503,
+    "key": "Am",
+    "detune": "460",
+    "hashtags": ["emo rap", "atmospheric"],
+    "popularRank": null,
     "cover": "covers/frostbite.jpg",
     "audio": "audio/frostbite.mp3",
     "prices": {
-      "MP3": 1500,
-      "WAV": 3000,
-      "TRACKOUT": 6000,
-      "EXCLUSIVE": 20000
-    },
-    "fullDesc": "Инструментал frostbite в жанре Emo Rap (106 BPM, F#m). Доступен для бесплатного скачивания демо-версии или покупки коммерческой лицензии."
+      "MP3": 500,
+      "WAV": 2000,
+      "TRACKOUT": 4000,
+      "EXCLUSIVE": 40000
+    }
   },
   {
     "id": 4,
     "title": "velvet",
-    "genre": "Emo Rap",
-    "bpm": 106,
-    "key": "F#m",
+    "genre": "Trap",
+    "bpm": 67,
+    "key": "C#m",
     "detune": "",
     "hashtags": ["emo rap", "atmospheric", "melodic"],
-    "isNew": true,
-    "isPopular": true,
+    "popularRank": 3,
     "cover": "covers/velvet.jpg",
     "audio": "audio/velvet.mp3",
     "prices": {
-      "MP3": 1500,
-      "WAV": 3000,
-      "TRACKOUT": 6000,
-      "EXCLUSIVE": 20000
-    },
-    "fullDesc": "Инструментал velvet в жанре Emo Rap (106 BPM, F#m). Доступен для бесплатного скачивания демо-версии или покупки коммерческой лицензии."
+      "MP3": 500,
+      "WAV": 2000,
+      "TRACKOUT": 4000,
+      "EXCLUSIVE": 15000
+    }
   }
 ]

@@ -2,903 +2,464 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>schuur-store — Official Beat Catalog</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>schuur-store — Официальный каталог битов</title>
+
+  <!-- Иконка сайта (300x300) для вкладок браузера и экрана «Домой» на iPhone -->
+  <link rel="icon" type="image/png" href="covers/favicon.png" />
+  <link rel="apple-touch-icon" href="covers/favicon.png" />
+
+  <!-- Подключение единого файла стилей -->
   <link rel="stylesheet" href="style.css" />
-  <link rel="icon" type="image/png" href="covers/logo.png" />
 </head>
 <body>
+  <!-- =====================================================================
+       ШАПКА САЙТА (HEADER)
+       Содержит логотип, сброс фильтров, поиск, корзину, избранное, инфо, язык и Telegram
+       ===================================================================== -->
+  <header class="site-header">
+    <!-- Левая часть шапки: большое лого и кнопка возврата на главную -->
+    <div class="header-left">
+      <div class="brand-logo" id="logoBtn" title="На главную">
+        <img src="covers/logo.png" alt="schuur-store logo" />
+      </div>
 
-<header>
-  <div class="header-left">
-    <div class="brand-logo" onclick="resetFilters()">
-      <img src="covers/logo.png" onerror="this.style.display='none'" alt="logo" />
-      <span>schuur-store</span>
-      <span class="brand-badge">XP</span>
+      <button class="circle-icon-btn" id="homeBtn" type="button" title="Сбросить фильтры и показать все биты">
+        <img src="icons/home.png" alt="Домой" class="custom-icon" />
+      </button>
     </div>
-    <button class="circle-icon-btn" onclick="resetFilters()" title="На главную">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 3.247a1 1 0 0 0-1 0L4 7.577V20h4.5v-6a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v6H20V7.577l-7.5-4.33zm-2-1.732a3 3 0 0 1 3 0l7.5 4.33a2 2 0 0 1 1 1.732V21a1 1 0 0 1-1 1h-6.5a1 1 0 0 1-1-1v-6h-3v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.577a2 2 0 0 1 1-1.732l7.5-4.33z"/></svg>
-    </button>
-  </div>
-
-  <div class="header-center">
-    <div class="search-pill">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a7a7a7" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-      <input type="text" id="searchInput" placeholder="Что хочешь включить?" oninput="renderAll()" />
+    <!-- Центральная часть шапки: живой поиск по названию, жанру и хештегам -->
+    <div class="header-center">
+      <div class="search-pill">
+        <img src="icons/search.png" alt="Поиск" class="custom-icon search-ico" />
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Что хочешь включить?"
+          data-i18n-placeholder="searchPlaceholder"
+          autocomplete="off"
+        />
+        <button class="search-clear-btn" id="clearSearchBtn" type="button" title="Очистить поиск" style="display: none;">
+          <img src="icons/close.png" alt="Очистить" class="custom-icon" />
+        </button>
+      </div>
     </div>
-  </div>
+    <!-- Правая часть шапки: корзина, избранное, инфо, выбор языка и кнопка Telegram -->
+    <div class="header-right">
+      <!-- Кнопка корзины со счётчиком -->
+      <button class="circle-icon-btn" id="openCartBtn" type="button" title="Корзина">
+        <img src="icons/cart.png" alt="Корзина" class="custom-icon" />
+        <span class="badge-dot" id="cartCountBadge" style="display: none;">0</span>
+      </button>
 
-  <div class="header-right">
-    <button class="circle-icon-btn" onclick="openCartModal()" title="Корзина">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
-      <span class="badge-dot" id="cartBadge">0</span>
-    </button>
+      <!-- Кнопка избранного со счётчиком -->
+      <button class="circle-icon-btn" id="toggleFavFilterBtn" type="button" title="Избранное">
+        <img src="icons/heart.png" alt="Избранное" class="custom-icon" id="headerHeartIcon" />
+        <span class="badge-dot" id="favCountBadge" style="display: none;">0</span>
+      </button>
 
-    <button class="circle-icon-btn" id="headerHeartBtn" onclick="toggleFavView()" title="Избранное">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-      <span class="badge-dot" id="favBadge">0</span>
-    </button>
+      <!-- Кнопка открытия прайс-листа и условий лицензий -->
+      <button class="circle-icon-btn" id="openPriceModalBtn" type="button" title="Цены и лицензии">
+        <img src="icons/info.png" alt="Прайс-лист" class="custom-icon" />
+      </button>
 
-    <button class="circle-icon-btn" onclick="openPricesModal()" title="Цены и лицензии">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-    </button>
+      <!-- Кнопка вызова нижнего меню выбора языка (глобус + самоназвание языка) -->
+      <button class="pill-btn lang-trigger-btn" id="openLangSheetBtn" type="button" title="Выбрать язык">
+        <img src="icons/globe.png" alt="Язык" class="custom-icon" />
+        <span id="currentLangLabel">Русский</span>
+      </button>
 
-    <button class="pill-btn" id="langBtn" onclick="toggleLang()">EN / $</button>
-    <a href="https://t.me" target="_blank" class="pill-btn bordeaux">@prodschuur</a>
-  </div>
-</header>
-<main class="main-wrap">
-  <div class="admin-panel" id="adminBox">
-    <strong>🛠 Генератор карточки для beats.json:</strong>
-    <div class="admin-grid">
-      <input type="text" class="dark-input" id="gTitle" placeholder="Название бита" />
-      <input type="text" class="dark-input" id="gGenre" placeholder="Жанр (Emo Rap)" />
-      <input type="number" class="dark-input" id="gBpm" placeholder="BPM (156)" />
-      <input type="text" class="dark-input" id="gKey" placeholder="Тональность (Bm)" />
-      <input type="text" class="dark-input" id="gDetune" placeholder="Детюн (необяз., напр. -25 ct)" />
-      <input type="text" class="dark-input" id="gTags" placeholder="Хештеги через запятую (sad, guitar)" />
-      <input type="text" class="dark-input" id="gAudio" placeholder="audio/имя.mp3" />
-      <input type="text" class="dark-input" id="gCover" placeholder="covers/имя.jpg" />
+      <!-- Кнопка перехода в Telegram-канал (иконка как в подвале) -->
+      <a
+        href="https://t.me"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="circle-icon-btn tg-header-btn"
+        title="Telegram-канал @prodschuur"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+        </svg>
+      </a>
     </div>
-    <button class="pill-btn bordeaux" style="margin-top:10px;" onclick="buildBeatJson()">Сгенерировать JSON</button>
-    <textarea id="gOutput" style="width:100%; height:70px; margin-top:8px; background:#000; color:#fff; border:1px solid #333; padding:8px; border-radius:6px; font-family:monospace; font-size:11px;"></textarea>
-  </div>
-
-  <div class="promo-carousel">
-    <button class="car-arrow prev" onclick="moveSlide(-1)">&#10094;</button>
-    <div class="carousel-track" id="carouselTrack"></div>
-    <button class="car-arrow next" onclick="moveSlide(1)">&#10095;</button>
+  </header>
+  <!-- =====================================================================
+       РЕКЛАМНАЯ КАРУСЕЛЬ БАННЕРОВ (1200x520)
+       Центральный баннер строго по центру, соседние видны по бокам и растворяются в фон
+       ===================================================================== -->
+  <section class="promo-section" id="promoSection">
+    <div class="promo-viewport">
+      <button class="car-arrow prev" id="carPrevBtn" type="button" aria-label="Предыдущий баннер">❮</button>
+      <div class="carousel-track" id="carouselTrack"></div>
+      <button class="car-arrow next" id="carNextBtn" type="button" aria-label="Следующий баннер">❯</button>
+    </div>
     <div class="car-dots" id="carouselDots"></div>
-  </div>
+  </section>
+  <!-- =====================================================================
+       ОСНОВНОЙ КОНТЕЙНЕР КАТАЛОГА (АДАПТИВНЫЙ ПОД 2K И МОБИЛЬНЫЕ ЭКРАНЫ)
+       ===================================================================== -->
+  <main class="main-wrap">
+    <!-- Скрытый генератор JSON для beats.json (открывается при добавлении ?admin=1 к URL) -->
+    <section class="admin-panel" id="adminPanel">
+      <div class="section-head">
+        <h3>🛠 Генератор карточки для beats.json</h3>
+        <button class="pill-btn" id="closeAdminBtn" type="button">✕</button>
+      </div>
+      <div class="admin-grid">
+        <input class="dark-input" id="admId" type="number" placeholder="ID (число, например 5)" />
+        <input class="dark-input" id="admTitle" type="text" placeholder="Название бита (например: Eclipse)" />
+        <input class="dark-input" id="admGenre" type="text" placeholder="Жанр (например: Emo Rap)" />
+        <input class="dark-input" id="admBpm" type="number" placeholder="BPM (например: 140)" />
+        <input class="dark-input" id="admKey" type="text" placeholder="Тональность (например: Am)" />
+        <input class="dark-input" id="admDetune" type="text" placeholder="Detune (необязательно)" />
+        <input class="dark-input" id="admTags" type="text" placeholder="Хештеги через запятую (emo rap, sad, guitar)" />
+        <input class="dark-input" id="admPopRank" type="number" placeholder="Место в Популярном (1-10 или пусто)" />
+        <input class="dark-input" id="admCover" type="text" placeholder="Обложка (covers/name.jpg)" />
+        <input class="dark-input" id="admAudio" type="text" placeholder="Аудио (audio/name.mp3)" />
+      </div>
+      <div style="margin-top: 12px; display: flex; gap: 10px;">
+        <button class="pill-btn bordeaux" id="generateJsonBtn" type="button">Сгенерировать JSON</button>
+        <button class="pill-btn" id="copyJsonBtn" type="button">Скопировать</button>
+      </div>
+      <textarea id="admOutput" class="dark-input" rows="8" style="width: 100%; margin-top: 10px; border-radius: 8px; font-family: monospace;" readonly></textarea>
+    </section>
 
-  <div id="newSectionWrap">
-    <div class="section-head"><h2 id="newHeading">Новые биты</h2></div>
-    <div class="tracks-grid-2col" id="newBeatsGrid"></div>
-  </div>
+    <!-- БЛОК 1: НОВЫЕ БИТЫ (автоматически 4 бита с наибольшим ID) -->
+    <section class="catalog-section" id="newBeatsSection">
+      <div class="section-head">
+        <h2 data-i18n="newBeatsTitle">Новые биты</h2>
+      </div>
+      <div class="tracks-grid-responsive" id="newBeatsGrid"></div>
+    </section>
+    <!-- БЛОК 2: ПОПУЛЯРНОЕ (ручной выбор треков и мест; Топ-3 — золото, серебро, бронза) -->
+    <section class="catalog-section" id="popularSection">
+      <div class="section-head">
+        <h2 data-i18n="popularTitle">Популярное</h2>
+      </div>
+      <div class="pop-wrapper">
+        <div class="pop-scroller" id="popularScroller"></div>
+        <button class="pop-next-arrow" id="popNextBtn" type="button" aria-label="Прокрутить вправо">❯</button>
+      </div>
+    </section>
+    <!-- БЛОК 3: ВСЕ БИТЫ + ФИЛЬТРЫ -->
+    <section class="catalog-section" id="allBeatsSection">
+      <div class="section-head">
+        <h2 id="allBeatsHeading" data-i18n="allBeatsTitle">Все биты</h2>
+      </div>
 
-  <div id="popSectionWrap">
-    <div class="section-head"><h2 id="popHeading">Популярное</h2></div>
-    <div class="pop-wrapper">
-      <div class="pop-scroller" id="popScroller"></div>
-      <button class="pop-next-arrow" onclick="scrollPopular()">&#10095;</button>
-    </div>
-  </div>
+      <div class="filters-strip">
+        <select class="dark-select" id="genreFilter">
+          <option value="" data-i18n="allGenres">Все жанры</option>
+        </select>
 
-  <div id="catalogAnchor">
-    <div class="section-head"><h2 id="allHeading">Все биты</h2></div>
-    <div class="filters-strip">
-      <select class="dark-select" id="genreFilter" onchange="renderAll()"><option value="">Все жанры</option></select>
-      <select class="dark-select" id="keyFilter" onchange="renderAll()"><option value="">Все тональности</option></select>
-      <input type="number" class="dark-input" id="bpmFilter" placeholder="BPM (напр. 156)" oninput="renderAll()" style="width:140px;" />
-      <button class="pill-btn" onclick="resetFilters()" id="resetBtn">Сбросить</button>
-    </div>
-    <div class="tracks-grid-2col" id="allBeatsGrid"></div>
-  </div>
-</main>
-<footer class="site-footer">
-  <div>
-    <div class="brand-logo" style="margin-bottom:6px;">
-      <img src="covers/logo.png" onerror="this.style.display='none'" alt="logo" />
-      <span>schuur-store</span>
-    </div>
-    <p style="color:#a7a7a7; font-size:12px;" id="fBrandSub">Официальный каталог инструменталов</p>
-    <div class="footer-socials">
-      <a href="https://t.me" target="_blank" class="soc-btn" title="Telegram-канал">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
-      </a>
-      <a href="https://tiktok.com" target="_blank" id="fTiktokLink" class="soc-btn" title="TikTok">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>
-      </a>
-      <a href="mailto:prodschuur@gmail.com" class="soc-btn" title="Почта">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-      </a>
-    </div>
-  </div>
+        <select class="dark-select" id="keyFilter">
+          <option value="" data-i18n="allKeys">Все тональности</option>
+        </select>
 
-  <div class="footer-col">
-    <h4 id="fCol1Title">Разделы</h4>
-    <ul>
-      <li><span class="f-link" onclick="resetFilters()" id="fLinkMain">Главная</span></li>
-      <li><span class="f-link" onclick="toggleFavView()" id="fLinkFav">Избранное</span></li>
-      <li><span class="f-link" onclick="openCartModal()" id="fLinkCart">Корзина</span></li>
-      <li><span class="f-link" onclick="openPricesModal()" id="fLinkPrices">Цены и лицензии</span></li>
-    </ul>
-  </div>
+        <input
+          type="number"
+          class="dark-input"
+          id="bpmFilter"
+          placeholder="BPM (напр. 140)"
+          data-i18n-placeholder="bpmPlaceholder"
+          min="40"
+          max="260"
+        />
 
-  <div class="footer-col">
-    <h4 id="fCol2Title">Документы</h4>
-    <ul>
-      <li><a href="offer.html" id="fLinkOffer">Публичная оферта</a></li>
-      <li><span class="f-link" onclick="openPricesModal()" id="fLinkTerms">Условия лицензирования</span></li>
-      <li><a href="offer.html" id="fLinkRefund">Оплата и возврат</a></li>
-    </ul>
-  </div>
+        <button class="pill-btn" id="resetFiltersBtn" type="button" data-i18n="resetBtn">Сбросить</button>
+      </div>
 
-  <div class="footer-col">
-    <h4 id="fCol3Title">Контакты</h4>
-    <p>Электронная почта: <a href="mailto:prodschuur@gmail.com">prodschuur@gmail.com</a></p>
-    <p>Telegram-канал: <a href="https://t.me" target="_blank">@prodschuur</a></p>
-    <h4 style="margin-top:14px;" id="fCol4Title">Реквизиты</h4>
-    <p>Самозанятый (НПД): Фамилия Имя Отчество<br>ИНН: 000000000000</p>
-  </div>
-</footer>
-<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
-<aside class="right-drawer" id="beatDrawer">
-  <div class="drawer-top">
-    <strong id="dHeaderLabel">Информация о бите</strong>
-    <button class="circle-icon-btn" onclick="closeDrawer()" style="width:32px;height:32px;">✕</button>
-  </div>
-  <img id="dCover" class="drawer-cover-img" src="" alt="" />
-  <h2 id="dTitle" style="font-size:22px; font-weight:800; margin-bottom:6px;">-</h2>
-  <div class="hashtags-row" id="dTags"></div>
+      <div class="tracks-grid-responsive" id="allBeatsGrid"></div>
+    </section>
+  </main>
+  <!-- =====================================================================
+       ПОДВАЛ САЙТА (FOOTER)
+       Только Telegram и Email, официальный каталог битов, открытие документов в модалках
+       ===================================================================== -->
+  <footer class="site-footer">
+    <!-- Колонка 1: Логотип и соцсети -->
+    <div class="footer-col footer-brand">
+      <img src="covers/logo.png" alt="schuur-store" class="footer-logo-img" />
+      <p class="footer-tagline" data-i18n="footerTagline">Официальный каталог битов</p>
 
-  <div style="display:flex; flex-wrap:wrap; gap:8px; margin:12px 0;">
-    <button class="pill-btn bordeaux" id="dPlayBtn">▶ Слушать</button>
-    <button class="pill-btn" id="dDemoBtn">⬇ Скачать демо</button>
-    <button class="pill-btn" id="dFavBtn">♡ В избранное</button>
-  </div>
-
-  <div class="drawer-desc" id="dFullDesc">-</div>
-  <h3 style="font-size:15px; margin: 12px 0 10px;" id="dLicHeading">Выберите лицензию:</h3>
-  <div id="dLicensesList"></div>
-  <div class="pay-notice" id="dAfterPayNote"></div>
-</aside>
-
-<div class="modal-backdrop" id="pricesModal" onclick="if(event.target===this)closePricesModal()">
-  <div class="modal-card">
-    <div class="modal-head">
-      <h3 id="pModalTitle">Прайс-лист и условия лицензий</h3>
-      <button class="circle-icon-btn" onclick="closePricesModal()" style="width:32px;height:32px;">✕</button>
-    </div>
-    <div id="pricesModalBody"></div>
-  </div>
-</div>
-
-<div class="modal-backdrop" id="demoModal" onclick="if(event.target===this)closeDemoModal()">
-  <div class="modal-card">
-    <div class="modal-head">
-      <h3 id="demoModalTitle">Условия скачивания демо</h3>
-      <button class="circle-icon-btn" onclick="closeDemoModal()" style="width:32px;height:32px;">✕</button>
-    </div>
-    <ul class="rules-box" id="demoRulesList"></ul>
-    <label style="display:flex; align-items:flex-start; gap:8px; font-size:13px; cursor:pointer; margin-bottom:16px;">
-      <input type="checkbox" id="demoAgreeCheck" onchange="document.getElementById('confirmDownloadBtn').disabled = !this.checked" style="margin-top:3px; accent-color:#9e1b32;" />
-      <span id="demoAgreeText"></span>
-    </label>
-    <div style="display:flex; justify-content:flex-end; gap:8px;">
-      <button class="pill-btn" onclick="closeDemoModal()" id="demoCancelBtn">Отмена</button>
-      <button class="pill-btn bordeaux" id="confirmDownloadBtn" disabled onclick="executeDemoDownload()">Скачать MP3</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-backdrop" id="cartModal" onclick="if(event.target===this)closeCartModal()">
-  <div class="modal-card">
-    <div class="modal-head">
-      <h3 id="cartTitle">Корзина</h3>
-      <button class="circle-icon-btn" onclick="closeCartModal()" style="width:32px;height:32px;">✕</button>
-    </div>
-    <div id="cartItemsList"></div>
-    <div id="cartTotalBox" style="margin-top:12px; font-weight:800; font-size:15px;"></div>
-    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
-      <button class="pill-btn" onclick="clearCart()" id="cartClearBtn">Очистить</button>
-      <a href="#" target="_blank" class="pill-btn bordeaux" id="cartPayBtn">Оплатить заказ</a>
-    </div>
-  </div>
-</div>
-<div class="spotify-player" id="playerBar">
-  <div class="sp-left">
-    <img id="pCover" src="" alt="" />
-    <div class="sp-track-meta">
-      <div class="sp-track-title" id="pTitle" onclick="openDrawer(playingBeatId)">-</div>
-      <div class="sp-track-sub" id="pMeta">-</div>
-    </div>
-    <button class="sp-heart-btn" id="pHeartBtn" onclick="toggleHeart(playingBeatId)" title="В избранное">♡</button>
-  </div>
-
-  <div class="sp-center">
-    <div class="sp-controls-row">
-      <button class="sp-ctrl-ico" id="pShuffleBtn" onclick="toggleShuffle()" title="Перемешать">🔀</button>
-      <button class="sp-ctrl-ico" onclick="playPrev()" title="Предыдущий бит">⏮</button>
-      <button class="sp-play-circle" id="pToggleBtn" onclick="toggleAudio()">▶</button>
-      <button class="sp-ctrl-ico" onclick="playNext()" title="Следующий бит">⏭</button>
-      <button class="sp-ctrl-ico" id="pRepeatBtn" onclick="toggleRepeat()" title="Повтор трека">🔁</button>
-    </div>
-    <div class="sp-bar-row">
-      <span id="pTimeCur">0:00</span>
-      <input type="range" id="pSeek" value="0" min="0" max="100" oninput="seekAudio(this.value)" />
-      <span id="pTimeDur">0:00</span>
-    </div>
-  </div>
-
-  <div class="sp-right">
-    <button class="sp-ctrl-ico" id="pInfoBtn" onclick="openDrawer(playingBeatId)" title="Инфо о бите и лицензии">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-    </button>
-    <div class="sp-vol-wrap">
-      <button class="sp-ctrl-ico" id="pMuteBtn" onclick="toggleMute()" title="Звук">🔊</button>
-      <input type="range" id="pVolume" value="85" min="0" max="100" oninput="setVolume(this.value)" />
-    </div>
-  </div>
-  <audio id="audioPlayer"></audio>
-</div>
-
-<script>
-  const CONFIG = {
-    tiktokUrl: "https://tiktok.com",
-    usdRate: 90,
-    enMarkupPercent: 25,
-    cartDiscountPercent: 15,
-    robokassaBaseUrl: "https://robokassa.ru",
-
-    banners: [
-      {
-        titleRu: "Telegram-канал @prodschuur",
-        titleEn: "Official Telegram @prodschuur",
-        descRu: "Новые биты, сниппеты, эксклюзивные паки и связь по всем вопросам",
-        descEn: "New beats, snippets, exclusive packs and direct contact",
-        url: "https://t.me",
-        bg: "linear-gradient(135deg, #9e1b32 0%, #121212 100%)",
-        image: "",
-        erid: ""
-      },
-      {
-        titleRu: "Скидка −15% при покупке от 2 битов",
-        titleEn: "15% Bulk Discount in Cart",
-        descRu: "Добавь несколько битов в корзину и получи автоматическую скидку на весь заказ",
-        descEn: "Add 2 or more beats to your cart for an instant 15% discount",
-        url: "#catalogAnchor",
-        bg: "linear-gradient(135deg, #2b2b2b 0%, #121212 100%)",
-        image: "",
-        erid: ""
-      },
-      {
-        titleRu: "TikTok — Процесс создания битов",
-        titleEn: "TikTok — Beatmaking & Snippets",
-        descRu: "Смотри разборы проектов в FL Studio и превью новых треков",
-        descEn: "Watch FL Studio breakdowns and previews of upcoming beats",
-        url: "https://tiktok.com",
-        bg: "linear-gradient(135deg, #590d1b 0%, #121212 100%)",
-        image: "",
-        erid: ""
-      }
-    ],
-    licenses: [
-      {
-        id: "MP3",
-        titleRu: "MP3 Аренда",
-        titleEn: "MP3 Lease",
-        descRu: "Чистый MP3 320kbps без войстегов • Базовые условия",
-        descEn: "Untagged MP3 320kbps • Standard non-exclusive terms",
-        defaultPriceRub: 1500
-      },
-      {
-        id: "WAV",
-        titleRu: "WAV Аренда",
-        titleEn: "WAV Lease",
-        descRu: "Чистый WAV 24-bit + MP3 без войстегов • Расширенные права",
-        descEn: "Untagged WAV 24-bit + MP3 • Extended rights",
-        defaultPriceRub: 3000
-      },
-      {
-        id: "TRACKOUT",
-        titleRu: "Trackout (Дорожки)",
-        titleEn: "Trackout / Stems",
-        descRu: "Все дорожки в WAV + WAV/MP3 • Для сведения",
-        descEn: "Full WAV Stems + WAV/MP3 • Full mixing control",
-        defaultPriceRub: 6000
-      },
-      {
-        id: "EXCLUSIVE",
-        titleRu: "Эксклюзивные права",
-        titleEn: "Exclusive Rights",
-        descRu: "Полная передача прав, бит снимается с продажи",
-        descEn: "Full ownership transfer, beat removed from store",
-        defaultPriceRub: 15000
-      }
-    ]
-  };
-
-  function getBeatPriceRub(beat, lic) {
-    if (beat && beat.prices && typeof beat.prices[lic.id] === "number") {
-      return beat.prices[lic.id];
-    }
-    return lic.defaultPriceRub;
-  }
-
-  function formatMoney(rub) {
-    if (lang === "ru") return rub.toLocaleString("ru-RU") + " ₽";
-    const rawUsd = (rub / CONFIG.usdRate) * (1 + CONFIG.enMarkupPercent / 100);
-    return "$" + Math.max(5, Math.ceil(rawUsd / 5) * 5);
-  }
-
-  const I18N = {
-    ru: {
-      langBtn: "EN / $",
-      searchPh: "Что хочешь включить?",
-      newHeading: "Новые биты",
-      popHeading: "Популярное",
-      allHeading: "Все биты",
-      favHeading: "Избранные биты",
-      newBadge: "Новый",
-      openBeatInfo: "Открыть инфу о бите →",
-      resetBtn: "Сбросить",
-      allGenres: "Все жанры",
-      allKeys: "Все тональности",
-      dHeader: "Информация о бите",
-      dPlay: "▶ Слушать",
-      dDemo: "⬇ Скачать демо",
-      dLicHead: "Выберите лицензию:",
-      dAfterPay: "<b>После оплаты:</b> на почту придет чек с названием бита и лицензии, а сайт откроет <b>мой личный Telegram</b> для отправки файлов.",
-      pModalTitle: "Базовый прайс-лист и условия лицензий",
-      pModalNote: "<i>Примечание: у отдельных битов (например, на Эксклюзив) цена может отличаться в большую сторону — точная стоимость всегда указана внутри карточки бита.</i>",
-      demoTitle: "Условия бесплатного скачивания демо",
-      demoRules: "<li><strong>Обязательное указание авторства:</strong> при публикации сниппетов или демо указывайте <strong>Prod. by schuur</strong>.</li><li><strong>Запрет на дистрибуцию:</strong> выкладка на Spotify, Яндекс Музыку, VK, Apple Music <strong>запрещена</strong> без покупки лицензии.</li>",
-      demoAgree: "Я ознакомился с правилами и обязуюсь указывать авторство (Prod. by schuur).",
-      demoCancel: "Отмена",
-      demoOk: "Скачать MP3",
-      cartTitle: "Корзина",
-      cartEmpty: "Корзина пуста.",
-      cartClear: "Очистить",
-      cartPay: "Оплатить заказ",
-      fSub: "Официальный каталог инструменталов",
-      fCol1: "Разделы", fCol2: "Документы", fCol3: "Контакты", fCol4: "Реквизиты"
-    },
-    en: {
-      langBtn: "RU / ₽",
-      searchPh: "What do you want to play?",
-      newHeading: "New Beats",
-      popHeading: "Popular",
-      allHeading: "All Beats",
-      favHeading: "Favorite Beats",
-      newBadge: "New",
-      openBeatInfo: "Open beat info →",
-      resetBtn: "Reset",
-      allGenres: "All Genres",
-      allKeys: "All Keys",
-      dHeader: "Beat Info",
-      dPlay: "▶ Play",
-      dDemo: "⬇ Free Demo",
-      dLicHead: "Select a License:",
-      dAfterPay: "<b>After payment:</b> a receipt with the beat title & license will be sent to your email, and the site will reveal <b>my direct Telegram</b>.",
-      pModalTitle: "Base Price List & Licensing Terms",
-      pModalNote: "<i>Note: Individual beats (e.g., Exclusive rights) may have custom pricing shown inside the beat details drawer.</i>",
-      demoTitle: "Free Demo Download Terms",
-      demoRules: "<li><strong>Mandatory Credit:</strong> You must credit <strong>Prod. by schuur</strong> when posting snippets or demos.</li><li><strong>No Streaming Distribution:</strong> Uploading to Spotify, Apple Music, or any DSP is <strong>prohibited</strong> without a license.</li>",
-      demoAgree: "I have read and agree to the demo usage terms.",
-      demoCancel: "Cancel",
-      demoOk: "Download MP3",
-      cartTitle: "Cart",
-      cartEmpty: "Your cart is empty.",
-      cartClear: "Clear",
-      cartPay: "Checkout",
-      fSub: "Official Instrumental Catalog",
-      fCol1: "Sections", fCol2: "Documents", fCol3: "Contacts", fCol4: "Legal Details"
-    }
-  };
-  let lang = (navigator.language || "ru").toLowerCase().startsWith("ru") ? "ru" : "en";
-  let beats = [];
-  let favOnly = false;
-  let favorites = JSON.parse(localStorage.getItem("schuur_hearts") || "[]");
-  let cart = JSON.parse(localStorage.getItem("schuur_cart") || "[]");
-  let activeBeat = null;
-  let playingBeatId = null;
-  let pendingDemo = null;
-  let slideIdx = 0;
-  let isShuffle = false;
-  let isRepeat = false;
-  const audioEl = document.getElementById("audioPlayer");
-
-  async function init() {
-    document.getElementById("fTiktokLink").href = CONFIG.tiktokUrl;
-    try {
-      const res = await fetch("beats.json?v=" + Date.now());
-      beats = await res.json();
-    } catch (e) { beats = []; }
-    updateBadges();
-    populateFilters();
-    renderCarousel();
-    applyLang();
-  }
-
-  function renderCarousel() {
-    const track = document.getElementById("carouselTrack");
-    const dots = document.getElementById("carouselDots");
-    track.innerHTML = CONFIG.banners.map(s => {
-      const title = lang === "ru" ? s.titleRu : s.titleEn;
-      const desc = lang === "ru" ? s.descRu : s.descEn;
-      const bgStyle = s.image ? `background-image: url('${s.image}');` : `background: ${s.bg};`;
-      const textHtml = s.image ? "" : `<h3>${title}</h3><p>${desc}</p>`;
-      return `
-        <a href="${s.url}" ${s.url.startsWith("http") ? 'target="_blank"' : ""} class="promo-slide" style="${bgStyle}">
-          ${s.erid ? `<span class="promo-erid">${s.erid}</span>` : ""}
-          ${textHtml}
+      <div class="footer-socials">
+        <!-- Telegram -->
+        <a href="https://t.me" target="_blank" rel="noopener noreferrer" class="soc-btn" title="Telegram @prodschuur">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+          </svg>
         </a>
-      `;
-    }).join("");
-    dots.innerHTML = CONFIG.banners.map((_, i) =>
-      `<button class="car-dot ${i === slideIdx ? "active" : ""}" onclick="goSlide(${i})"></button>`
-    ).join("");
-    track.style.transform = `translateX(calc(-${slideIdx * 100}% - ${slideIdx * 16}px))`;
-  }
-  function moveSlide(dir) { slideIdx = (slideIdx + dir + CONFIG.banners.length) % CONFIG.banners.length; renderCarousel(); }
-  function goSlide(i) { slideIdx = i; renderCarousel(); }
-  setInterval(() => moveSlide(1), 6000);
 
-  function toggleHeart(id, e) {
-    if (e) e.stopPropagation();
-    if (!id) return;
-    if (favorites.includes(id)) favorites = favorites.filter(x => x !== id);
-    else favorites.push(id);
-    localStorage.setItem("schuur_hearts", JSON.stringify(favorites));
-    updateBadges();
-    syncPlayerHeart();
-    renderAll();
-    if (activeBeat && activeBeat.id === id) openDrawer(id);
-  }
+        <!-- Электронная почта -->
+        <a href="mailto:prodschuur@gmail.com" class="soc-btn" title="Написать на почту prodschuur@gmail.com">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+          </svg>
+        </a>
+      </div>
+    </div>
 
-  function toggleFavView() {
-    favOnly = !favOnly;
-    document.getElementById("headerHeartBtn").classList.toggle("heart-active", favOnly);
-    renderAll();
-  }
+    <!-- Колонка 2: Разделы -->
+    <div class="footer-col">
+      <h4 data-i18n="footerNavTitle">Разделы</h4>
+      <ul>
+        <li><span class="f-link" id="footerHomeLink" data-i18n="navHome">Главная</span></li>
+        <li><span class="f-link" id="footerFavLink" data-i18n="navFav">Избранное</span></li>
+        <li><span class="f-link" id="footerCartLink" data-i18n="navCart">Корзина</span></li>
+        <li><span class="f-link" id="footerPriceLink" data-i18n="navPrices">Цены и лицензии</span></li>
+      </ul>
+    </div>
 
-  function updateBadges() {
-    document.getElementById("favBadge").textContent = favorites.length;
-    document.getElementById("cartBadge").textContent = cart.length;
-  }
+    <!-- Колонка 3: Документы (открываются в центральных модальных окнах) -->
+    <div class="footer-col">
+      <h4 data-i18n="footerDocsTitle">Документы</h4>
+      <ul>
+        <li><span class="f-link" data-open-doc="offer" data-i18n="docOfferTitle">Публичная оферта</span></li>
+        <li><span class="f-link" data-open-doc="terms" data-i18n="docTermsTitle">Условия лицензирования</span></li>
+        <li><span class="f-link" data-open-doc="refund" data-i18n="docRefundTitle">Оплата и возврат</span></li>
+      </ul>
+    </div>
 
-  function openPricesModal() {
-    const t = I18N[lang];
-    document.getElementById("pModalTitle").textContent = t.pModalTitle;
-    const rows = CONFIG.licenses.map(lic => {
-      const name = lang === "ru" ? lic.titleRu : lic.titleEn;
-      const desc = lang === "ru" ? lic.descRu : lic.descEn;
-      return `
-        <div class="lic-box">
-          <div>
-            <div style="font-weight:700; font-size:14px;">${name}</div>
-            <div style="font-size:12px; color:#a7a7a7; margin-top:2px;">${desc}</div>
+    <!-- Колонка 4: Контакты и реквизиты -->
+    <div class="footer-col">
+      <h4 data-i18n="footerContactsTitle">Контакты и реквизиты</h4>
+      <p id="footerContactsText">
+        E-mail: prodschuur@gmail.com<br />
+        Telegram: @prodschuur<br />
+        Самозанятый (НПД): Фамилия Имя Отчество<br />
+        ИНН: 000000000000
+      </p>
+    </div>
+  </footer>
+  <!-- =====================================================================
+       МОДАЛЬНОЕ ОКНО 1: ИНФОРМАЦИЯ О БИТЕ (ПО ЦЕНТРУ ЭКРАНА)
+       Без текстового описания: только обложка, действия, хештеги, лицензии и памятка
+       ===================================================================== -->
+  <div class="modal-backdrop" id="beatInfoModal">
+    <div class="modal-card beat-modal-card">
+      <div class="modal-head">
+        <h3 data-i18n="beatInfoModalTitle">Информация о бите</h3>
+        <button class="circle-icon-btn sm-close" data-close-modal="beatInfoModal" type="button" title="Закрыть">
+          <img src="icons/close.png" alt="Закрыть" class="custom-icon" />
+        </button>
+      </div>
+
+      <div class="beat-modal-top">
+        <img id="bmCover" src="" alt="Обложка бита" class="bm-cover-img" />
+        <div class="bm-meta">
+          <h2 id="bmTitle">-</h2>
+          <p class="bm-specs" id="bmSpecs">-</p>
+          <div class="hashtags-row" id="bmHashtags"></div>
+
+          <!-- Кнопки действий: Слушать, Скачать демо, В избранное -->
+          <div class="bm-actions-row">
+            <button class="pill-btn bordeaux" id="bmPlayBtn" type="button">
+              <img src="icons/play.png" alt="Play" class="custom-icon" id="bmPlayIcon" />
+              <span id="bmPlayText" data-i18n="listenBtn">Слушать</span>
+            </button>
+
+            <button class="pill-btn" id="bmDemoBtn" type="button">
+              <img src="icons/download.png" alt="Скачать" class="custom-icon" />
+              <span data-i18n="downloadDemoBtn">Скачать демо</span>
+            </button>
+
+            <button class="pill-btn" id="bmFavBtn" type="button">
+              <img src="icons/heart.png" alt="В избранное" class="custom-icon" id="bmFavIcon" />
+              <span id="bmFavText" data-i18n="toFavBtn">В избранное</span>
+            </button>
           </div>
-          <span class="pill-btn bordeaux" style="cursor:default;">${formatMoney(lic.defaultPriceRub)}</span>
-        </div>
-      `;
-    }).join("");
-    document.getElementById("pricesModalBody").innerHTML = rows + `<p style="font-size:12px; color:#a7a7a7; margin-top:10px;">${t.pModalNote}</p>`;
-    document.getElementById("pricesModal").style.display = "flex";
-  }
-  function closePricesModal() { document.getElementById("pricesModal").style.display = "none"; }
-  function addToCart(beatId, licId) {
-    const b = beats.find(x => x.id === beatId);
-    const lic = CONFIG.licenses.find(x => x.id === licId);
-    if (!b || !lic) return;
-    if (cart.some(i => i.beatId === beatId && i.licId === licId)) { openCartModal(); return; }
-    const priceRub = getBeatPriceRub(b, lic);
-    cart.push({ beatId, beatTitle: b.title, licId, priceRub });
-    localStorage.setItem("schuur_cart", JSON.stringify(cart));
-    updateBadges();
-    openCartModal();
-  }
-  function removeCartItem(idx) {
-    cart.splice(idx, 1);
-    localStorage.setItem("schuur_cart", JSON.stringify(cart));
-    updateBadges();
-    renderCart();
-  }
-  function clearCart() {
-    cart = [];
-    localStorage.setItem("schuur_cart", JSON.stringify(cart));
-    updateBadges();
-    renderCart();
-  }
-  function openCartModal() { renderCart(); document.getElementById("cartModal").style.display = "flex"; }
-  function closeCartModal() { document.getElementById("cartModal").style.display = "none"; }
-
-  function renderCart() {
-    const t = I18N[lang];
-    document.getElementById("cartTitle").textContent = t.cartTitle;
-    document.getElementById("cartClearBtn").textContent = t.cartClear;
-    const payBtn = document.getElementById("cartPayBtn");
-    payBtn.textContent = t.cartPay;
-    const list = document.getElementById("cartItemsList");
-    const totalBox = document.getElementById("cartTotalBox");
-
-    if (cart.length === 0) {
-      list.innerHTML = `<p style="color:#a7a7a7;">${t.cartEmpty}</p>`;
-      totalBox.textContent = "";
-      payBtn.style.display = "none";
-      return;
-    }
-
-    payBtn.style.display = "inline-flex";
-    let sumRub = 0;
-    list.innerHTML = cart.map((item, idx) => {
-      sumRub += item.priceRub;
-      return `
-        <div class="cart-row">
-          <div><b>${item.beatTitle}</b> <span style="color:#a7a7a7;">(${item.licId})</span> — ${formatMoney(item.priceRub)}</div>
-          <button class="sq-btn" onclick="removeCartItem(${idx})" style="width:28px;height:28px;font-size:12px;">✕</button>
-        </div>
-      `;
-    }).join("");
-
-    let discNote = "";
-    if (cart.length >= 2 && CONFIG.cartDiscountPercent > 0) {
-      sumRub = Math.round(sumRub * (1 - CONFIG.cartDiscountPercent / 100));
-      discNote = lang === "ru" ? ` (−${CONFIG.cartDiscountPercent}%)` : ` (−${CONFIG.cartDiscountPercent}% off)`;
-    }
-    totalBox.textContent = (lang === "ru" ? "Итого: " : "Total: ") + formatMoney(sumRub) + discNote;
-
-    const desc = cart.map(i => `${i.beatTitle} [${i.licId}]`).join(", ");
-    const sep = CONFIG.robokassaBaseUrl.includes("?") ? "&" : "?";
-    const culture = lang === "en" ? "&Culture=en" : "";
-    payBtn.href = `${CONFIG.robokassaBaseUrl}${sep}OutSum=${sumRub}&Description=${encodeURIComponent("Order: " + desc)}${culture}`;
-  }
-
-  function populateFilters() {
-    const genres = [...new Set(beats.map(b => b.genre).filter(Boolean))];
-    const keys = [...new Set(beats.map(b => b.key).filter(Boolean))];
-    document.getElementById("genreFilter").innerHTML =
-      `<option value="">${I18N[lang].allGenres}</option>` + genres.map(g => `<option value="${g}">${g}</option>`).join("");
-    document.getElementById("keyFilter").innerHTML =
-      `<option value="">${I18N[lang].allKeys}</option>` + keys.map(k => `<option value="${k}">${k}</option>`).join("");
-  }
-
-  function toggleLang() {
-    lang = lang === "ru" ? "en" : "ru";
-    populateFilters();
-    renderCarousel();
-    applyLang();
-    if (activeBeat) openDrawer(activeBeat.id);
-  }
-
-  function applyLang() {
-    const t = I18N[lang];
-    document.getElementById("langBtn").textContent = t.langBtn;
-    document.getElementById("searchInput").placeholder = t.searchPh;
-    document.getElementById("newHeading").textContent = t.newHeading;
-    document.getElementById("popHeading").textContent = t.popHeading;
-    document.getElementById("resetBtn").textContent = t.resetBtn;
-    document.getElementById("fBrandSub").textContent = t.fSub;
-    document.getElementById("fCol1Title").textContent = t.fCol1;
-    document.getElementById("fCol2Title").textContent = t.fCol2;
-    document.getElementById("fCol3Title").textContent = t.fCol3;
-    document.getElementById("fCol4Title").textContent = t.fCol4;
-    renderAll();
-  }
-
-  function resetFilters() {
-    document.getElementById("searchInput").value = "";
-    document.getElementById("genreFilter").value = "";
-    document.getElementById("keyFilter").value = "";
-    document.getElementById("bpmFilter").value = "";
-    favOnly = false;
-    document.getElementById("headerHeartBtn").classList.remove("heart-active");
-    renderAll();
-  }
-  function trackRowHTML(b, isNewBadge) {
-    const t = I18N[lang];
-    const liked = favorites.includes(b.id);
-    const isPlaying = (playingBeatId === b.id && !audioEl.paused);
-    const detunePart = b.detune ? ` • ${b.detune}` : "";
-    return `
-      <div class="track-row ${isNewBadge ? "is-new-card" : ""}" onclick="openDrawer(${b.id})">
-        ${isNewBadge ? `<span class="new-pill-tag">\${t.newBadge}</span>` : ""}
-        <div class="row-left">
-          <div class="row-cover ${isPlaying ? "playing" : ""}" onclick="event.stopPropagation(); playBeat(${b.id})">
-            <img src="${b.cover}" alt="${b.title}" />
-            <div class="row-play-overlay">${isPlaying ? "⏸" : "▶"}</div>
-          </div>
-          <div style="min-width:0;">
-            <div class="row-title">${b.title}</div>
-            <div class="row-sub">Prod. by schuur • ${b.genre} • ${b.bpm} BPM • ${b.key}${detunePart}</div>
-          </div>
-        </div>
-        <div class="row-actions" onclick="event.stopPropagation()">
-          <button class="sq-btn" onclick="openDrawer(${b.id})" title="Выбрать лицензию">🛒</button>
-          <button class="sq-btn ${liked ? "liked" : ""}" onclick="toggleHeart(${b.id}, event)" title="В избранное">${liked ? "♥" : "♡"}</button>
         </div>
       </div>
-    `;
-  }
 
-  function popCardHTML(b, index) {
-    const t = I18N[lang];
-    const isPlaying = (playingBeatId === b.id && !audioEl.paused);
-    const tags = [b.genre, ...(b.hashtags || [])].filter(Boolean);
-    const detunePart = b.detune ? ` • ${b.detune}` : "";
-    return `
-      <div class="pop-card ${isPlaying ? "playing" : ""}" onclick="openDrawer(${b.id})">
-        <div>
-          <div class="pop-cover-wrap">
-            <span class="rank-badge">#${index + 1}</span>
-            <img src="${b.cover}" alt="${b.title}" />
-            <button class="spotify-fab" onclick="event.stopPropagation(); playBeat(${b.id})">${isPlaying ? "⏸" : "▶"}</button>
-          </div>
-          <div class="pop-title">${b.title}</div>
-          <div class="hashtags-row">
-            ${tags.map(tag => `<span class="hash-pill">#\${tag.toLowerCase()}</span>`).join("")}
-          </div>
-          <div class="pop-specs">${b.bpm} BPM • ${b.key}${detunePart}</div>
-        </div>
-        <button class="pop-info-btn" onclick="event.stopPropagation(); openDrawer(${b.id})">${t.openBeatInfo}</button>
+      <!-- Список 4 лицензий -->
+      <h4 class="bm-lic-heading" data-i18n="chooseLicenseTitle">Выберите лицензию:</h4>
+      <div id="bmLicensesList" class="bm-licenses-list"></div>
+
+      <!-- Предупреждение о действиях после оплаты -->
+      <div class="pay-notice" id="bmAfterPayNotice" data-i18n="afterPayNotice">
+        <strong>После оплаты:</strong> на почту придет чек с названием бита и лицензии, а сайт откроет мой личный Telegram для отправки файлов.
       </div>
-    `;
-  }
+    </div>
+  </div>
+  <!-- =====================================================================
+       МОДАЛЬНОЕ ОКНО 2: ПРАЙС-ЛИСТ (ИНФА | ЦЕНА — БЕЗ ПСЕВДО-КНОПОК)
+       ===================================================================== -->
+  <div class="modal-backdrop" id="priceModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 data-i18n="priceModalTitle">Прайс-лист и условия лицензий</h3>
+        <button class="circle-icon-btn sm-close" data-close-modal="priceModal" type="button" title="Закрыть">
+          <img src="icons/close.png" alt="Закрыть" class="custom-icon" />
+        </button>
+      </div>
+      <div id="priceListContainer" class="price-table-list"></div>
+    </div>
+  </div>
 
-  function scrollPopular() {
-    document.getElementById("popScroller").scrollBy({ left: 460, behavior: "smooth" });
-  }
+  <!-- =====================================================================
+       МОДАЛЬНОЕ ОКНО 3: ДОКУМЕНТЫ (ОФЕРТА, УСЛОВИЯ ЛИЦЕНЗИРОВАНИЯ, ВОЗВРАТ)
+       ===================================================================== -->
+  <div class="modal-backdrop" id="docModal">
+    <div class="modal-card doc-modal-card">
+      <div class="modal-head">
+        <h3 id="docModalTitle">Документ</h3>
+        <button class="circle-icon-btn sm-close" data-close-modal="docModal" type="button" title="Закрыть">
+          <img src="icons/close.png" alt="Закрыть" class="custom-icon" />
+        </button>
+      </div>
+      <div id="docModalBody" class="doc-modal-body"></div>
+    </div>
+  </div>
+  <!-- =====================================================================
+       МОДАЛЬНОЕ ОКНО 4: УСЛОВИЯ СКАЧИВАНИЯ ДЕМО
+       ===================================================================== -->
+  <div class="modal-backdrop" id="demoModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 data-i18n="demoModalTitle">Условия скачивания демо</h3>
+        <button class="circle-icon-btn sm-close" data-close-modal="demoModal" type="button" title="Закрыть">
+          <img src="icons/close.png" alt="Закрыть" class="custom-icon" />
+        </button>
+      </div>
 
-  function renderAll() {
-    const t = I18N[lang];
-    const q = document.getElementById("searchInput").value.toLowerCase();
-    const g = document.getElementById("genreFilter").value;
-    const k = document.getElementById("keyFilter").value;
-    const bpm = document.getElementById("bpmFilter").value;
-    const isFiltering = Boolean(q || g || k || bpm || favOnly);
+      <div class="rules-box" id="demoRulesContent"></div>
 
-    const newBeats = beats.filter(b => b.isNew);
-    const newWrap = document.getElementById("newSectionWrap");
-    if (!isFiltering && newBeats.length > 0) {
-      newWrap.style.display = "block";
-      document.getElementById("newBeatsGrid").innerHTML = newBeats.map(b => trackRowHTML(b, true)).join("");
-    } else {
-      newWrap.style.display = "none";
-    }
+      <label class="checkbox-agree">
+        <input type="checkbox" id="demoAgreeCheck" />
+        <span data-i18n="demoAgreeLabel">Я принимаю условия использования демо-версии</span>
+      </label>
 
-    const popBeats = beats.filter(b => b.isPopular).slice(0, 10);
-    const popWrap = document.getElementById("popSectionWrap");
-    if (!isFiltering && popBeats.length > 0) {
-      popWrap.style.display = "block";
-      document.getElementById("popScroller").innerHTML = popBeats.map((b, i) => popCardHTML(b, i)).join("");
-    } else {
-      popWrap.style.display = "none";
-    }
+      <div class="modal-footer-btns">
+        <button class="pill-btn" data-close-modal="demoModal" type="button" data-i18n="cancelBtn">Отмена</button>
+        <a id="demoDownloadLink" href="#" download class="pill-btn bordeaux disabled-link">
+          <img src="icons/download.png" alt="Скачать" class="custom-icon" />
+          <span data-i18n="downloadMp3Btn">Скачать MP3</span>
+        </a>
+      </div>
+    </div>
+  </div>
+  <!-- =====================================================================
+       МОДАЛЬНОЕ ОКНО 5: КОРЗИНА С ПРОМОКОДАМИ И СКИДКОЙ НА ПЕРВЫЙ ЗАКАЗ
+       ===================================================================== -->
+  <div class="modal-backdrop" id="cartModal">
+    <div class="modal-card cart-modal-card">
+      <div class="modal-head">
+        <h3 data-i18n="cartTitle">Корзина</h3>
+        <button class="circle-icon-btn sm-close" data-close-modal="cartModal" type="button" title="Закрыть">
+          <img src="icons/close.png" alt="Закрыть" class="custom-icon" />
+        </button>
+      </div>
 
-    document.getElementById("allHeading").textContent = favOnly ? t.favHeading : t.allHeading;
-    const filtered = beats.filter(b => {
-      if (favOnly && !favorites.includes(b.id)) return false;
-      const tagsStr = (b.hashtags || []).join(" ");
-      const txt = `${b.title} ${b.genre} ${tagsStr} ${b.shortDesc || ""} ${b.fullDesc || ""}`.toLowerCase();
-      if (q && !txt.includes(q)) return false;
-      if (g && b.genre !== g) return false;
-      if (k && b.key !== k) return false;
-      if (bpm && String(b.bpm) !== String(bpm)) return false;
-      return true;
-    });
+      <!-- Список добавленных битов -->
+      <div id="cartItemsList" class="cart-items-list"></div>
 
-    document.getElementById("allBeatsGrid").innerHTML = filtered.length
-      ? filtered.map(b => trackRowHTML(b, false)).join("")
-      : `<p style="color:#a7a7a7;">${lang === "ru" ? "Ничего не найдено." : "No beats found."}</p>`;
-  }
-
-  function openDrawer(id) {
-    const b = beats.find(item => item.id === id);
-    if (!b) return;
-    activeBeat = b;
-    const t = I18N[lang];
-    const liked = favorites.includes(b.id);
-    const tags = [b.genre, `${b.bpm} BPM`, b.key, b.detune, ...(b.hashtags || [])].filter(Boolean);
-
-    document.getElementById("dHeaderLabel").textContent = t.dHeader;
-    document.getElementById("dCover").src = b.cover;
-    document.getElementById("dTitle").textContent = b.title;
-    document.getElementById("dTags").innerHTML = tags.map(tag => `<span class="hash-pill">${tag}</span>`).join("");
-
-    document.getElementById("dPlayBtn").textContent = t.dPlay;
-    document.getElementById("dPlayBtn").onclick = () => playBeat(b.id);
-    document.getElementById("dDemoBtn").textContent = t.dDemo;
-    document.getElementById("dDemoBtn").onclick = () => openDemoModal(b.id);
-
-    const favBtn = document.getElementById("dFavBtn");
-    favBtn.textContent = liked ? (lang === "ru" ? "♥ В избранном" : "♥ Liked") : (lang === "ru" ? "♡ В избранное" : "♡ Like");
-    favBtn.onclick = () => toggleHeart(b.id);
-
-    document.getElementById("dFullDesc").textContent = b.fullDesc || b.shortDesc || "";
-    document.getElementById("dLicHeading").textContent = t.dLicHead;
-    document.getElementById("dAfterPayNote").innerHTML = t.dAfterPay;
-
-    document.getElementById("dLicensesList").innerHTML = CONFIG.licenses.map(lic => {
-      const name = lang === "ru" ? lic.titleRu : lic.titleEn;
-      const desc = lang === "ru" ? lic.descRu : lic.descEn;
-      const rub = getBeatPriceRub(b, lic);
-      const priceStr = formatMoney(rub);
-      const sep = CONFIG.robokassaBaseUrl.includes("?") ? "&" : "?";
-      const culture = lang === "en" ? "&Culture=en" : "";
-      const payUrl = `${CONFIG.robokassaBaseUrl}${sep}OutSum=${rub}&Description=${encodeURIComponent(`Beat: \({b.title} \vert{} License:\){lic.id}`)}${culture}`;
-      return `
-        <div class="lic-box">
-          <div>
-            <div style="font-weight:700; font-size:14px;">${name}</div>
-            <div style="font-size:12px; color:#a7a7a7; margin-top:2px;">${desc}</div>
-          </div>
-          <div style="display:flex; gap:6px; flex-shrink:0;">
-            <button class="sq-btn" onclick="addToCart(${b.id}, '${lic.id}')" title="В корзину">🛒</button>
-            <a href="${payUrl}" target="_blank" class="pill-btn bordeaux">${priceStr}</a>
-          </div>
+      <!-- Блок ввода промокода -->
+      <div class="promo-code-box" id="promoCodeSection">
+        <div class="promo-input-row">
+          <input
+            type="text"
+            id="promoCodeInput"
+            class="dark-input"
+            placeholder="Введите промокод"
+            data-i18n-placeholder="promoPlaceholder"
+          />
+          <button class="pill-btn" id="applyPromoBtn" type="button" data-i18n="applyBtn">Применить</button>
         </div>
-      `;
-    }).join("");
+        <div id="promoStatusMsg" class="promo-status-msg"></div>
+      </div>
 
-    document.getElementById("drawerOverlay").style.display = "block";
-    document.getElementById("beatDrawer").classList.add("open");
-  }
+      <!-- Итоговый расчёт (подытог, скидка первого заказа / промокод, итог) -->
+      <div id="cartSummaryBox" class="cart-summary-box"></div>
 
-  function closeDrawer() {
-    document.getElementById("beatDrawer").classList.remove("open");
-    document.getElementById("drawerOverlay").style.display = "none";
-  }
+      <div class="modal-footer-btns">
+        <button class="pill-btn" id="clearCartBtn" type="button" data-i18n="clearBtn">Очистить</button>
+        <button class="pill-btn bordeaux" id="checkoutBtn" type="button" data-i18n="checkoutBtn">Оплатить заказ</button>
+      </div>
+    </div>
+  </div>
+  <!-- =====================================================================
+       ВЫДВИГАЮЩАЯСЯ СНИЗУ ПАНЕЛЬ ВЫБОРА ЯЗЫКА (BOTTOM SHEET)
+       Легко расширяется при добавлении новых языков в texts.json
+       ===================================================================== -->
+  <div class="sheet-backdrop" id="langSheetBackdrop">
+    <div class="bottom-sheet" id="langBottomSheet">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <h3 data-i18n="selectLangTitle">Выберите язык</h3>
+        <button class="circle-icon-btn sm-close" id="closeLangSheetBtn" type="button" title="Закрыть">
+          <img src="icons/close.png" alt="Закрыть" class="custom-icon" />
+        </button>
+      </div>
+      <div class="lang-options-list" id="langOptionsList"></div>
+    </div>
+  </div>
+  <!-- =====================================================================
+       НИЖНИЙ АУДИОПЛЕЕР В СТИЛЕ SPOTIFY
+       ===================================================================== -->
+  <div class="spotify-player" id="spotifyPlayer">
+    <!-- Левая колонка: обложка, название трека, кнопка избранного -->
+    <div class="sp-left">
+      <img id="spCover" src="" alt="Cover" />
+      <div class="sp-track-meta">
+        <div class="sp-track-title" id="spTitle">-</div>
+        <div class="sp-track-sub" id="spSub">-</div>
+      </div>
+      <button class="sp-heart-btn" id="spHeartBtn" type="button" title="В избранное">
+        <img src="icons/heart.png" alt="В избранное" class="custom-icon" id="spHeartIcon" />
+      </button>
+    </div>
 
-  function openDemoModal(id) {
-    const b = beats.find(item => item.id === id);
-    if (!b || !b.audio) return;
-    pendingDemo = b;
-    const t = I18N[lang];
-    document.getElementById("demoModalTitle").textContent = t.demoTitle;
-    document.getElementById("demoRulesList").innerHTML = t.demoRules;
-    document.getElementById("demoAgreeText").textContent = t.demoAgree;
-    document.getElementById("demoCancelBtn").textContent = t.demoCancel;
-    document.getElementById("confirmDownloadBtn").textContent = t.demoOk;
-    document.getElementById("demoAgreeCheck").checked = false;
-    document.getElementById("confirmDownloadBtn").disabled = true;
-    document.getElementById("demoModal").style.display = "flex";
-  }
-  function closeDemoModal() { document.getElementById("demoModal").style.display = "none"; }
-  function executeDemoDownload() {
-    if (!pendingDemo) return;
-    const a = document.createElement("a");
-    a.href = pendingDemo.audio;
-    a.download = `${pendingDemo.title} (Prod. by schuur) [DEMO].mp3`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    closeDemoModal();
-  }
-  function syncPlayerHeart() {
-    const btn = document.getElementById("pHeartBtn");
-    if (!btn || !playingBeatId) return;
-    const liked = favorites.includes(playingBeatId);
-    btn.textContent = liked ? "♥" : "♡";
-    btn.classList.toggle("liked", liked);
-  }
+    <!-- Центральная колонка: кнопки управления и шкала перемотки -->
+    <div class="sp-center">
+      <div class="sp-controls-row">
+        <button class="sp-ctrl-ico" id="spShuffleBtn" type="button" title="Перемешать">
+          <img src="icons/shuffle.png" alt="Shuffle" class="custom-icon" />
+        </button>
 
-  function playBeat(id) {
-    const b = beats.find(item => item.id === id);
-    if (!b || !b.audio) return;
-    if (playingBeatId === id && !audioEl.paused) {
-      audioEl.pause();
-      document.getElementById("pToggleBtn").textContent = "▶";
-      renderAll();
-      return;
-    }
-    playingBeatId = id;
-    document.getElementById("playerBar").style.display = "grid";
-    document.getElementById("pCover").src = b.cover;
-    document.getElementById("pTitle").textContent = b.title;
-    document.getElementById("pMeta").textContent = `Prod. by schuur • ${b.bpm} BPM • ${b.key}`;
-    syncPlayerHeart();
-    audioEl.src = b.audio;
-    audioEl.play();
-    document.getElementById("pToggleBtn").textContent = "⏸";
-    renderAll();
-  }
+        <button class="sp-ctrl-ico" id="spPrevBtn" type="button" title="Предыдущий трек">
+          <img src="icons/prev.png" alt="Prev" class="custom-icon" />
+        </button>
 
-  function toggleAudio() {
-    if (!playingBeatId && beats.length) { playBeat(beats[0].id); return; }
-    if (audioEl.paused) { audioEl.play(); document.getElementById("pToggleBtn").textContent = "⏸"; }
-    else { audioEl.pause(); document.getElementById("pToggleBtn").textContent = "▶"; }
-    renderAll();
-  }
+        <button class="sp-play-circle" id="spPlayPauseBtn" type="button" title="Пауза / Воспроизвести">
+          <img src="icons/play.png" alt="Play" class="player-main-icon" id="spPlayPauseIcon" />
+        </button>
 
-  function playNext() {
-    const playable = beats.filter(b => b.audio);
-    if (!playable.length) return;
-    if (isShuffle && playable.length > 1) {
-      const others = playable.filter(b => b.id !== playingBeatId);
-      const rnd = others[Math.floor(Math.random() * others.length)];
-      playingBeatId = null;
-      playBeat(rnd.id);
-      return;
-    }
-    const idx = playable.findIndex(b => b.id === playingBeatId);
-    const nextBeat = playable[(idx + 1) % playable.length];
-    playingBeatId = null;
-    playBeat(nextBeat.id);
-  }
+        <button class="sp-ctrl-ico" id="spNextBtn" type="button" title="Следующий трек">
+          <img src="icons/next.png" alt="Next" class="custom-icon" />
+        </button>
 
-  function playPrev() {
-    if (audioEl.currentTime > 3) { audioEl.currentTime = 0; return; }
-    const playable = beats.filter(b => b.audio);
-    if (!playable.length) return;
-    const idx = playable.findIndex(b => b.id === playingBeatId);
-    const prevBeat = playable[(idx - 1 + playable.length) % playable.length];
-    playingBeatId = null;
-    playBeat(prevBeat.id);
-  }
+        <button class="sp-ctrl-ico" id="spRepeatBtn" type="button" title="Повтор">
+          <img src="icons/repeat.png" alt="Repeat" class="custom-icon" />
+        </button>
+      </div>
 
-  function toggleShuffle() {
-    isShuffle = !isShuffle;
-    document.getElementById("pShuffleBtn").classList.toggle("active", isShuffle);
-  }
+      <div class="sp-bar-row">
+        <span id="spCurrentTime">0:00</span>
+        <input type="range" id="spSeekBar" min="0" max="100" value="0" step="0.1" />
+        <span id="spDuration">0:00</span>
+      </div>
+    </div>
 
-  function toggleRepeat() {
-    isRepeat = !isRepeat;
-    document.getElementById("pRepeatBtn").classList.toggle("active", isRepeat);
-  }
+    <!-- Правая колонка: инфо о бите и громкость -->
+    <div class="sp-right">
+      <button class="sp-ctrl-ico" id="spInfoBtn" type="button" title="Информация о бите">
+        <img src="icons/info.png" alt="Инфо" class="custom-icon" />
+      </button>
 
-  function setVolume(val) {
-    audioEl.volume = val / 100;
-    audioEl.muted = (val == 0);
-    document.getElementById("pMuteBtn").textContent = audioEl.muted ? "🔇" : (val < 50 ? "🔉" : "🔊");
-  }
+      <div class="sp-vol-wrap">
+        <button class="sp-ctrl-ico" id="spMuteBtn" type="button" title="Звук">
+          <img src="icons/volume.png" alt="Громкость" class="custom-icon" id="spVolumeIcon" />
+        </button>
+        <input type="range" id="spVolumeBar" min="0" max="1" step="0.01" value="0.85" />
+      </div>
+    </div>
+  </div>
 
-  function toggleMute() {
-    audioEl.muted = !audioEl.muted;
-    document.getElementById("pMuteBtn").textContent = audioEl.muted ? "🔇" : "🔊";
-  }
+  <!-- Скрытый HTML5 аудио-элемент -->
+  <audio id="mainAudio" preload="metadata"></audio>
 
-  audioEl.addEventListener("ended", () => {
-    if (isRepeat) { audioEl.currentTime = 0; audioEl.play(); }
-    else { playNext(); }
-  });
-
-  audioEl.addEventListener("timeupdate", () => {
-    if (!audioEl.duration) return;
-    document.getElementById("pSeek").value = (audioEl.currentTime / audioEl.duration) * 100;
-    document.getElementById("pTimeCur").textContent = fmtTime(audioEl.currentTime);
-    document.getElementById("pTimeDur").textContent = fmtTime(audioEl.duration);
-  });
-
-  function seekAudio(val) { if (audioEl.duration) audioEl.currentTime = (val / 100) * audioEl.duration; }
-  function fmtTime(sec) {
-    const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
-    return `${m}:${s < 10 ? "0" : ""}${s}`;
-  }
-
-  if (new URLSearchParams(window.location.search).get("admin") === "1") document.getElementById("adminBox").style.display = "block";
-  function buildBeatJson() {
-    const rawTags = document.getElementById("gTags").value;
-    const hashtags = rawTags ? rawTags.split(",").map(s => s.trim()).filter(Boolean) : [];
-    const obj = {
-      id: Date.now(),
-      title: document.getElementById("gTitle").value || "New Beat",
-      genre: document.getElementById("gGenre").value || "Emo Rap",
-      bpm: Number(document.getElementById("gBpm").value) || 140,
-      key: document.getElementById("gKey").value || "Bm",
-      detune: document.getElementById("gDetune").value || "",
-      hashtags,
-      isNew: true,
-      isPopular: true,
-      cover: document.getElementById("gCover").value || "covers/insomniac.jpg",
-      audio: document.getElementById("gAudio").value || "audio/insomniac.mp3",
-      prices: { MP3: 1500, WAV: 3000, TRACKOUT: 6000, EXCLUSIVE: 15000 },
-      fullDesc: ""
-    };
-    document.getElementById("gOutput").value = JSON.stringify(obj, null, 2) + ",";
-  }
-
-  init();
-</script>
+  <!-- Подключение основного скрипта логики -->
+  <script src="app.js"></script>
 </body>
 </html>
