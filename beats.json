@@ -38,7 +38,7 @@
       "EXCLUSIVE": 20000
     },
     "fullDesc": "Инструментал project_77 в жанре Emo Rap (106 BPM, F#m). Доступен для бесплатного скачивания демо-версии или покупки коммерческой лицензии."
-  }
+  },
   {
     "id": 3,
     "title": "frostbite",
@@ -58,7 +58,7 @@
       "EXCLUSIVE": 20000
     },
     "fullDesc": "Инструментал frostbite в жанре Emo Rap (106 BPM, F#m). Доступен для бесплатного скачивания демо-версии или покупки коммерческой лицензии."
-  }
+  },
   {
     "id": 4,
     "title": "velvet",
@@ -78,25 +78,5 @@
       "EXCLUSIVE": 20000
     },
     "fullDesc": "Инструментал velvet в жанре Emo Rap (106 BPM, F#m). Доступен для бесплатного скачивания демо-версии или покупки коммерческой лицензии."
-  }
-  {
-    "id": 5,
-    "title": "maniac",
-    "genre": "Emo Rap",
-    "bpm": 106,
-    "key": "F#m",
-    "detune": "",
-    "hashtags": ["emo rap", "atmospheric", "melodic"],
-    "isNew": true,
-    "isPopular": true,
-    "cover": "covers/maniac.jpg",
-    "audio": "audio/maniac.wav",
-    "prices": {
-      "MP3": 1500,
-      "WAV": 3000,
-      "TRACKOUT": 6000,
-      "EXCLUSIVE": 20000
-    },
-    "fullDesc": "Инструментал maniac в жанре Emo Rap (106 BPM, F#m). Доступен для бесплатного скачивания демо-версии или покупки коммерческой лицензии."
   }
 ]
