@@ -43,7 +43,7 @@
     "key": "Am",
     "detune": "460",
     "hashtags": ["emo rap", "atmospheric"],
-    "popularRank": null,
+    "popularRank": 4,
     "cover": "covers/frostbite.gif",
     "audio": "audio/frostbite.mp3",
     "prices": {
@@ -69,6 +69,60 @@
       "WAV": 2000,
       "TRACKOUT": 4000,
       "EXCLUSIVE": 15000
+    }
+  },
+  {
+    "id": 5,
+    "title": "Fable",
+    "genre": "HyperPop",
+    "bpm": 16,
+    "key": "A#m",
+    "detune": "",
+    "hashtags": ["emo rap", "atmospheric", "melodic"],
+    "popularRank": 5,
+    "cover": "covers/Fable.jpg",
+    "audio": "audio/Fable.mp3",
+    "prices": {
+      "MP3": 500,
+      "WAV": 2000,
+      "TRACKOUT": 4000,
+      "EXCLUSIVE": 11000
+    }
+  },
+  {
+    "id": 6,
+    "title": "Bitcrush",
+    "genre": "HyperPop",
+    "bpm": 916,
+    "key": "A#m",
+    "detune": "",
+    "hashtags": ["emo rap", "atmospheric", "melodic"],
+    "popularRank": 6,
+    "cover": "covers/Bitcrush.gif",
+    "audio": "audio/Bitcrush.mp3",
+    "prices": {
+      "MP3": 500,
+      "WAV": 2000,
+      "TRACKOUT": 4000,
+      "EXCLUSIVE": 11000
+    }
+  },
+  {
+    "id": 7,
+    "title": "8bit",
+    "genre": "HyperPop",
+    "bpm": 46,
+    "key": "Fm",
+    "detune": "",
+    "hashtags": ["emo rap", "atmospheric", "melodic"],
+    "popularRank": 7,
+    "cover": "covers/8bit.jpg",
+    "audio": "audio/8bit.wav",
+    "prices": {
+      "MP3": 500,
+      "WAV": 2000,
+      "TRACKOUT": 4000,
+      "EXCLUSIVE": 11000
     }
   }
 ]
