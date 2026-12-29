@@ -1,19 +1,11 @@
-/* ============================================================================
-   APP.JS — ОСНОВНОЙ ДВИЖОК САЙТА SCHUUR-STORE (VANILLA JS)
-   ============================================================================ */
-
 const CONFIG = {
-  // Базовые цены в рублях
   defaultPrices: {
     MP3: 500,
     WAV: 2000,
     TRACKOUT: 4000,
     EXCLUSIVE: 10000
   },
-  // Скидка 15% на самый первый заказ (сгорает только после реальной оплаты на success.html)
   firstOrderDiscountPercent: 15,
-  // Настройки Robokassa (оставь merchantLogin пустым до подключения кассы —
-  // тогда кнопка оплаты откроет тестовый переход на success.html без спама в личный ТГ)
   robokassa: {
     merchantLogin: "",
     testMode: true
@@ -30,27 +22,19 @@ const STATE = {
   cart: JSON.parse(localStorage.getItem("schuur_cart") || "[]"),
   hasOrderedBefore: localStorage.getItem("schuur_ordered") === "true",
   promoUsageCounts: JSON.parse(localStorage.getItem("schuur_promo_uses") || "{}"),
-
-  // Активный промокод и выбор покупателя ('firstOrder' или 'promo')
   appliedPromo: null,
   selectedDiscountType: "firstOrder",
-
-  // Фильтры каталога
   showOnlyFavs: false,
   searchQuery: "",
   selectedGenre: "",
   selectedKey: "",
   selectedBpm: "",
-
-  // Состояние аудиоплеера
   currentBeatId: null,
   isPlaying: false,
   isShuffle: false,
   isRepeat: false,
   queue: [],
   lastVolumeBeforeMute: 0.85,
-
-  // Состояние промо-карусели
   carouselIndex: 1,
   carouselSlides: [],
   carouselRealCount: 1,
@@ -68,7 +52,6 @@ function escapeHtml(str) {
     .replace(/'/g, "&#039;");
 }
 
-// Умная подгрузка обложек: пробует .jpg -> .png -> logo.png без чёрных заглушек
 function handleCoverError(imgEl) {
   if (!imgEl || imgEl.dataset.fallbackTried === "done") return;
   const src = imgEl.getAttribute("src") || "";
@@ -87,9 +70,6 @@ function handleCoverError(imgEl) {
   imgEl.src = "covers/logo.png";
 }
 
-/* ============================================================================
-   2. ЗАГРУЗКА ДАННЫХ ПРИ СТАРТЕ
-   ============================================================================ */
 document.addEventListener("DOMContentLoaded", async () => {
   try {
     const cacheBust = `?v=${Date.now()}`;
@@ -116,23 +96,16 @@ document.addEventListener("DOMContentLoaded", async () => {
       hashtags: Array.isArray(beat.hashtags) ? beat.hashtags : []
     }));
 
-    if (new URLSearchParams(window.location.search).get("admin") === "1") {
-      document.getElementById("adminPanel").style.display = "block";
-    }
-
     initEventListeners();
     populateFilterDropdowns();
     applyLanguage(STATE.lang);
     updateHeaderBadges();
     initAudioPlayer();
   } catch (error) {
-    console.error("Ошибка загрузки JSON-файлов:", error);
+    console.error("Ошибка загрузки данных каталога:", error);
   }
 });
 
-/* ============================================================================
-   3. ЯЗЫКИ, ВЫПАДАЮЩЕЕ МЕНЮ ПОД КНОПКОЙ И ВАЛЮТЫ
-   ============================================================================ */
 function getLangData() {
   return STATE.texts[STATE.lang] || STATE.texts.ru || {};
 }
@@ -165,34 +138,25 @@ function applyLanguage(langCode) {
 
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.getAttribute("data-i18n");
-    if (t[key] !== undefined) {
-      el.innerHTML = t[key];
-    }
+    if (t[key] !== undefined) el.innerHTML = t[key];
   });
 
   document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
     const key = el.getAttribute("data-i18n-placeholder");
-    if (t[key] !== undefined) {
-      el.placeholder = t[key];
-    }
+    if (t[key] !== undefined) el.placeholder = t[key];
   });
 
   const footerContacts = document.getElementById("footerContactsText");
-  if (footerContacts && t.footerContactsHtml) {
-    footerContacts.innerHTML = t.footerContactsHtml;
-  }
+  if (footerContacts && t.footerContactsHtml) footerContacts.innerHTML = t.footerContactsHtml;
 
   const demoRules = document.getElementById("demoRulesContent");
-  if (demoRules && t.demoRulesHtml) {
-    demoRules.innerHTML = t.demoRulesHtml;
-  }
+  if (demoRules && t.demoRulesHtml) demoRules.innerHTML = t.demoRulesHtml;
 
   renderLangDropdown();
   renderCarousel();
   renderAllSections();
   renderCart();
 
-  // Если открыта правая панель бита — обновляем её тексты и цены на новый язык
   const drawer = document.getElementById("beatDrawer");
   if (drawer && drawer.classList.contains("open") && drawer.dataset.activeBeatId) {
     openBeatDrawer(Number(drawer.dataset.activeBeatId));
@@ -225,13 +189,11 @@ function renderLangDropdown() {
   });
 }
 
-/* ============================================================================
-   4. ПРОМО-КАРУСЕЛЬ (ПО ЦЕНТРУ + АВТОПРОКРУТКА КАЖДЫЕ 15 СЕКУНД)
-   ============================================================================ */
 function renderCarousel() {
   const section = document.getElementById("promoSection");
   const track = document.getElementById("carouselTrack");
   const dotsWrap = document.getElementById("carouselDots");
+  if (!section || !track || !dotsWrap) return;
 
   if (!Array.isArray(STATE.banners) || STATE.banners.length === 0) {
     section.style.display = "none";
@@ -242,7 +204,6 @@ function renderCarousel() {
   section.style.display = "block";
   const rawBanners = STATE.banners;
 
-  // Дублируем слайды, если их 1 или 2, чтобы по бокам всегда были превью
   let baseList = [...rawBanners];
   while (baseList.length < 3) {
     baseList = baseList.concat(rawBanners);
@@ -291,8 +252,10 @@ function renderCarousel() {
 function moveCarouselTo(newIndex, animate = true) {
   const track = document.getElementById("carouselTrack");
   const viewport = document.getElementById("promoViewport");
+  if (!track || !viewport) return;
+
   const slides = track.querySelectorAll(".promo-slide");
-  if (!slides.length || !viewport) return;
+  if (!slides.length) return;
 
   STATE.carouselIndex = newIndex;
   track.style.transition = animate ? "transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)" : "none";
@@ -305,14 +268,10 @@ function moveCarouselTo(newIndex, animate = true) {
 
   track.style.transform = `translateX(${-offset}px)`;
 
-  slides.forEach((s, idx) => {
-    s.classList.toggle("is-center", idx === newIndex);
-  });
+  slides.forEach((s, idx) => s.classList.toggle("is-center", idx === newIndex));
 
   const realIdx = ((newIndex - 1) % STATE.carouselRealCount + STATE.carouselRealCount) % STATE.carouselRealCount;
-  document.querySelectorAll(".car-dot").forEach((dot, idx) => {
-    dot.classList.toggle("active", idx === realIdx);
-  });
+  document.querySelectorAll(".car-dot").forEach((dot, idx) => dot.classList.toggle("active", idx === realIdx));
 }
 
 function startCarouselAutoplay() {
@@ -321,7 +280,7 @@ function startCarouselAutoplay() {
     if (STATE.isCarouselMoving) return;
     STATE.isCarouselMoving = true;
     moveCarouselTo(STATE.carouselIndex + 1, true);
-  }, 15000); // Автопереключение каждые 15 секунд
+  }, 15000);
 }
 
 function stopCarouselAutoplay() {
@@ -334,18 +293,15 @@ function stopCarouselAutoplay() {
 function initCarouselTransitions() {
   const track = document.getElementById("carouselTrack");
   const section = document.getElementById("promoSection");
+  if (!track || !section) return;
 
   track.addEventListener("transitionend", () => {
     STATE.isCarouselMoving = false;
     const total = STATE.carouselSlides.length;
-    if (STATE.carouselIndex === 0) {
-      moveCarouselTo(total - 2, false);
-    } else if (STATE.carouselIndex === total - 1) {
-      moveCarouselTo(1, false);
-    }
+    if (STATE.carouselIndex === 0) moveCarouselTo(total - 2, false);
+    else if (STATE.carouselIndex === total - 1) moveCarouselTo(1, false);
   });
 
-  // Пауза автопрокрутки при наведении мыши на баннер
   section.addEventListener("mouseenter", stopCarouselAutoplay);
   section.addEventListener("mouseleave", startCarouselAutoplay);
 
@@ -355,9 +311,6 @@ function initCarouselTransitions() {
   });
 }
 
-/* ============================================================================
-   5. ВИТРИНЫ КАТАЛОГА (НОВЫЕ, ПОПУЛЯРНОЕ С ПЬЕДЕСТАЛОМ, ВСЕ БИТЫ)
-   ============================================================================ */
 function renderAllSections() {
   renderNewBeats();
   renderPopularBeats();
@@ -368,6 +321,7 @@ function renderAllSections() {
 function renderNewBeats() {
   const section = document.getElementById("newBeatsSection");
   const grid = document.getElementById("newBeatsGrid");
+  if (!section || !grid) return;
 
   if (STATE.showOnlyFavs || STATE.searchQuery || STATE.selectedGenre || STATE.selectedKey || STATE.selectedBpm) {
     section.style.display = "none";
@@ -382,6 +336,8 @@ function renderNewBeats() {
 function renderPopularBeats() {
   const section = document.getElementById("popularSection");
   const scroller = document.getElementById("popularScroller");
+  if (!section || !scroller) return;
+
   const t = getLangData();
 
   if (STATE.showOnlyFavs || STATE.searchQuery || STATE.selectedGenre || STATE.selectedKey || STATE.selectedBpm) {
@@ -474,7 +430,6 @@ function renderPopularBeats() {
   requestAnimationFrame(updatePopularArrowsVisibility);
 }
 
-// Умная проверка: показываем стрелки влево/вправо в «Популярном» только если карточки не влезают в экран
 function updatePopularArrowsVisibility() {
   const scroller = document.getElementById("popularScroller");
   const prevBtn = document.getElementById("popPrevBtn");
@@ -495,6 +450,8 @@ function updatePopularArrowsVisibility() {
 function renderFilteredAllBeats() {
   const grid = document.getElementById("allBeatsGrid");
   const heading = document.getElementById("allBeatsHeading");
+  if (!grid || !heading) return;
+
   const t = getLangData();
 
   heading.textContent = STATE.showOnlyFavs
@@ -595,9 +552,6 @@ function createTrackRowHtml(beat, isNewSection) {
   `;
 }
 
-/* ============================================================================
-   6. ВЫДВИЖНАЯ ПРАВАЯ ПАНЕЛЬ БИТА (DRAWER) И МОДАЛЬНЫЕ ОКНА
-   ============================================================================ */
 function openModal(modalId) {
   const el = document.getElementById(modalId);
   if (el) el.classList.add("open");
@@ -621,7 +575,6 @@ function openBeatDrawer(beatId) {
   coverEl.src = beat.cover;
 
   document.getElementById("bmTitle").textContent = beat.title;
-
   const specs = [beat.genre, beat.bpm ? `${beat.bpm} BPM` : "", beat.key, beat.detune].filter(Boolean);
   document.getElementById("bmSpecs").textContent = specs.join(" • ");
 
@@ -662,7 +615,6 @@ function openBeatDrawer(beatId) {
     })
     .join("");
 
-  // Повторный клик по «В корзине» сразу убирает эту лицензию из корзины
   licListEl.querySelectorAll("[data-toggle-cart-beat]").forEach((btn) => {
     btn.addEventListener("click", () => {
       toggleCartItem(Number(btn.dataset.toggleCartBeat), btn.dataset.toggleCartTier);
@@ -674,7 +626,8 @@ function openBeatDrawer(beatId) {
 }
 
 function closeBeatDrawer() {
-  document.getElementById("beatDrawer").classList.remove("open");
+  const drawer = document.getElementById("beatDrawer");
+  if (drawer) drawer.classList.remove("open");
 }
 
 function syncBeatDrawerControls(beatId) {
@@ -754,17 +707,11 @@ function openDemoDownloadModal(beatId) {
   openModal("demoModal");
 }
 
-/* ============================================================================
-   7. ИЗБРАННОЕ, КОРЗИНА, ВЫБОР СКИДКИ И ПРОМОКОДЫ С ЛИМИТОМ ВВОДОВ
-   ============================================================================ */
 function toggleFavorite(beatId) {
   const id = Number(beatId);
   const idx = STATE.favorites.indexOf(id);
-  if (idx === -1) {
-    STATE.favorites.push(id);
-  } else {
-    STATE.favorites.splice(idx, 1);
-  }
+  if (idx === -1) STATE.favorites.push(id);
+  else STATE.favorites.splice(idx, 1);
 
   localStorage.setItem("schuur_favs", JSON.stringify(STATE.favorites));
   updateHeaderBadges();
@@ -772,9 +719,7 @@ function toggleFavorite(beatId) {
   syncPlayerHeart();
 
   const drawer = document.getElementById("beatDrawer");
-  if (Number(drawer.dataset.activeBeatId) === id) {
-    syncBeatDrawerControls(id);
-  }
+  if (drawer && Number(drawer.dataset.activeBeatId) === id) syncBeatDrawerControls(id);
 }
 
 function updateHeaderBadges() {
@@ -782,25 +727,20 @@ function updateHeaderBadges() {
   const favBadge = document.getElementById("favCountBadge");
   const headerHeart = document.getElementById("headerHeartIcon");
 
-  if (STATE.cart.length > 0) {
-    cartBadge.style.display = "flex";
+  if (cartBadge) {
+    cartBadge.style.display = STATE.cart.length > 0 ? "flex" : "none";
     cartBadge.textContent = STATE.cart.length;
-  } else {
-    cartBadge.style.display = "none";
   }
-
-  if (STATE.favorites.length > 0) {
-    favBadge.style.display = "flex";
+  if (favBadge) {
+    favBadge.style.display = STATE.favorites.length > 0 ? "flex" : "none";
     favBadge.textContent = STATE.favorites.length;
-  } else {
-    favBadge.style.display = "none";
   }
-
-  headerHeart.src = STATE.showOnlyFavs ? "icons/heart-active.png" : "icons/heart.png";
-  headerHeart.classList.toggle("heart-is-active", STATE.showOnlyFavs);
+  if (headerHeart) {
+    headerHeart.src = STATE.showOnlyFavs ? "icons/heart-active.png" : "icons/heart.png";
+    headerHeart.classList.toggle("heart-is-active", STATE.showOnlyFavs);
+  }
 }
 
-// Добавление или удаление лицензии при повторном нажатии
 function toggleCartItem(beatId, tier) {
   const beat = STATE.beats.find((b) => b.id === Number(beatId));
   if (!beat) return;
@@ -810,14 +750,8 @@ function toggleCartItem(beatId, tier) {
     STATE.cart.splice(existingIndex, 1);
   } else {
     const rubPrice = (beat.prices && beat.prices[tier]) || CONFIG.defaultPrices[tier];
-    STATE.cart.push({
-      beatId: beat.id,
-      title: beat.title,
-      tier,
-      rubPrice
-    });
+    STATE.cart.push({ beatId: beat.id, title: beat.title, tier, rubPrice });
   }
-
   saveCart();
 }
 
@@ -832,13 +766,11 @@ function saveCart() {
   renderCart();
 }
 
-// Проверка промокода с поддержкой лимита вводов (maxUses)
 function applyPromoCode() {
   const t = getLangData();
   const input = document.getElementById("promoCodeInput");
   const msgEl = document.getElementById("promoStatusMsg");
   const code = input.value.trim().toUpperCase();
-
   if (!code) return;
 
   const promoEntry = STATE.promocodes[code];
@@ -850,7 +782,6 @@ function applyPromoCode() {
     return;
   }
 
-  // Поддерживаем как простой формат {"VIP20": 20}, так и с лимитом {"VIP20": {"discount": 20, "maxUses": 1}}
   const discountPercent = typeof promoEntry === "object" ? Number(promoEntry.discount) : Number(promoEntry);
   const maxUses = typeof promoEntry === "object" && promoEntry.maxUses ? Number(promoEntry.maxUses) : Infinity;
   const usedCount = Number(STATE.promoUsageCounts[code] || 0);
@@ -877,7 +808,6 @@ function renderCart() {
   const promoBox = document.getElementById("promoCodeSection");
   const choiceBox = document.getElementById("discountChoiceBox");
   const checkoutBtn = document.getElementById("checkoutBtn");
-
   if (!listEl || !summaryEl) return;
 
   if (STATE.cart.length === 0) {
@@ -925,7 +855,6 @@ function renderCart() {
     });
   });
 
-  // Если доступен первый заказ И введён промокод — даём выбор между ними
   const hasFirstOrder = !STATE.hasOrderedBefore;
   const hasPromo = Boolean(STATE.appliedPromo);
 
@@ -1000,29 +929,18 @@ function renderCart() {
   `;
 }
 
-// Переход к оплате (без спама в личный ТГ до фактической оплаты; скидка 1-го заказа сгорит только на success.html)
 function handleCheckout() {
   if (STATE.cart.length === 0) return;
 
-  // Запоминаем ожидающий подтверждения заказ в sessionStorage (он подтвердится на success.html)
   const pendingOrder = {
     items: STATE.cart,
     promoUsed: STATE.selectedDiscountType === "promo" && STATE.appliedPromo ? STATE.appliedPromo.code : null
   };
   sessionStorage.setItem("schuur_pending_order", JSON.stringify(pendingOrder));
 
-  if (CONFIG.robokassa.merchantLogin) {
-    // Здесь формируется ссылка на Robokassa после регистрации магазина
-    window.location.href = "success.html";
-  } else {
-    // Пока касса не подключена — переводим на страницу завершения в тестовом режиме
-    window.location.href = "success.html?demo_pay=1";
-  }
+  window.location.href = CONFIG.robokassa.merchantLogin ? "success.html" : "success.html?demo_pay=1";
 }
 
-/* ============================================================================
-   8. НИЖНИЙ АУДИОПЛЕЕР, ПОЛЗУНКИ КАК В SPOTIFY И УМНЫЙ MUTE
-   ============================================================================ */
 function updateRangeVisuals(rangeEl) {
   if (!rangeEl) return;
   const min = Number(rangeEl.min) || 0;
@@ -1046,15 +964,14 @@ function attachSpotifyRangeHover(rangeEl) {
     rangeEl.style.setProperty("--hover-val", "0%");
   });
 
-  rangeEl.addEventListener("input", () => {
-    updateRangeVisuals(rangeEl);
-  });
+  rangeEl.addEventListener("input", () => updateRangeVisuals(rangeEl));
 }
 
 function initAudioPlayer() {
   const audio = document.getElementById("mainAudio");
   const seekBar = document.getElementById("spSeekBar");
   const volBar = document.getElementById("spVolumeBar");
+  if (!audio || !seekBar || !volBar) return;
 
   audio.volume = Number(volBar.value) || 0.85;
   STATE.lastVolumeBeforeMute = audio.volume;
@@ -1128,7 +1045,6 @@ function togglePlayBeat(beatId) {
     document.getElementById("spSub").textContent = sub;
     syncPlayerHeart();
 
-    // Если правая панель бита открыта — сразу обновляем её на новый играющий бит
     const drawer = document.getElementById("beatDrawer");
     if (drawer && drawer.classList.contains("open")) {
       openBeatDrawer(id);
@@ -1137,14 +1053,13 @@ function togglePlayBeat(beatId) {
 
   syncPlayIconsEverywhere();
   const drawer = document.getElementById("beatDrawer");
-  if (Number(drawer.dataset.activeBeatId) === id) {
+  if (drawer && Number(drawer.dataset.activeBeatId) === id) {
     syncBeatDrawerControls(id);
   }
 }
 
 function playNextTrack() {
   const audio = document.getElementById("mainAudio");
-  // Если включён повтор — нажатие Next перезапускает текущий трек заново
   if (STATE.isRepeat && STATE.currentBeatId) {
     audio.currentTime = 0;
     audio.play();
@@ -1179,24 +1094,16 @@ function playPrevTrack() {
 
 function syncPlayIconsEverywhere() {
   const mainPlayIcon = document.getElementById("spPlayPauseIcon");
-  if (mainPlayIcon) {
-    mainPlayIcon.src = STATE.isPlaying ? "icons/pause.png" : "icons/play.png";
-  }
+  if (mainPlayIcon) mainPlayIcon.src = STATE.isPlaying ? "icons/pause.png" : "icons/play.png";
 
   document.querySelectorAll("[data-action='play-pause']").forEach((btn) => {
     const bId = Number(btn.dataset.beatId);
     const isThisPlaying = bId === STATE.currentBeatId && STATE.isPlaying;
     const img = btn.querySelector("img");
-    if (img) {
-      img.src = isThisPlaying ? "icons/pause.png" : "icons/play.png";
-    }
-    if (btn.classList.contains("row-cover")) {
-      btn.classList.toggle("playing", isThisPlaying);
-    }
+    if (img) img.src = isThisPlaying ? "icons/pause.png" : "icons/play.png";
+    if (btn.classList.contains("row-cover")) btn.classList.toggle("playing", isThisPlaying);
     const popCard = btn.closest(".pop-card");
-    if (popCard) {
-      popCard.classList.toggle("playing", isThisPlaying);
-    }
+    if (popCard) popCard.classList.toggle("playing", isThisPlaying);
   });
 }
 
@@ -1222,12 +1129,10 @@ function formatTime(sec) {
   return `${m}:${s < 10 ? "0" : ""}${s}`;
 }
 
-/* ============================================================================
-   9. ФИЛЬТРЫ И АДМИН-ГЕНЕРАТОР КАРТОЧЕК (?admin=1)
-   ============================================================================ */
 function populateFilterDropdowns() {
   const genreSel = document.getElementById("genreFilter");
   const keySel = document.getElementById("keyFilter");
+  if (!genreSel || !keySel) return;
 
   const genres = [...new Set(STATE.beats.map((b) => b.genre).filter(Boolean))].sort();
   const keys = [...new Set(STATE.beats.map((b) => b.key).filter(Boolean))].sort();
@@ -1254,134 +1159,103 @@ function resetAllFilters() {
   STATE.selectedKey = "";
   STATE.selectedBpm = "";
 
-  document.getElementById("searchInput").value = "";
-  document.getElementById("clearSearchBtn").style.display = "none";
-  document.getElementById("genreFilter").value = "";
-  document.getElementById("keyFilter").value = "";
-  document.getElementById("bpmFilter").value = "";
+  const searchInp = document.getElementById("searchInput");
+  if (searchInp) searchInp.value = "";
+  const clearBtn = document.getElementById("clearSearchBtn");
+  if (clearBtn) clearBtn.style.display = "none";
+  const gSel = document.getElementById("genreFilter");
+  if (gSel) gSel.value = "";
+  const kSel = document.getElementById("keyFilter");
+  if (kSel) kSel.value = "";
+  const bInp = document.getElementById("bpmFilter");
+  if (bInp) bInp.value = "";
 
   updateHeaderBadges();
   renderAllSections();
 }
 
-function generateBeatJsonFromAdmin() {
-  const tagsRaw = document.getElementById("admTags").value;
-  const hashtags = tagsRaw
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const popRankVal = document.getElementById("admPopRank").value.trim();
-
-  const obj = {
-    id: Number(document.getElementById("admId").value) || STATE.beats.length + 1,
-    title: document.getElementById("admTitle").value.trim() || "New Beat",
-    genre: document.getElementById("admGenre").value.trim() || "Emo Rap",
-    bpm: Number(document.getElementById("admBpm").value) || 140,
-    key: document.getElementById("admKey").value.trim() || "Am",
-    detune: document.getElementById("admDetune").value.trim(),
-    hashtags,
-    popularRank: popRankVal ? Number(popRankVal) : null,
-    cover: document.getElementById("admCover").value.trim() || "covers/cover.jpg",
-    audio: document.getElementById("admAudio").value.trim() || "audio/beat.mp3",
-    prices: { ...CONFIG.defaultPrices }
-  };
-
-  document.getElementById("admOutput").value = JSON.stringify(obj, null, 2);
-}
-
-/* ============================================================================
-   10. ОБРАБОТЧИКИ СОБЫТИЙ (ИЗОЛЯЦИЯ ВСЕХ КНОПОК)
-   ============================================================================ */
 function initEventListeners() {
   initCarouselTransitions();
 
-  // Клик по логотипу сбрасывает фильтры и возвращает вверх
-  document.getElementById("logoBtn").addEventListener("click", () => {
+  document.getElementById("logoBtn")?.addEventListener("click", () => {
     resetAllFilters();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
-  // Поиск
   const searchInput = document.getElementById("searchInput");
   const clearSearchBtn = document.getElementById("clearSearchBtn");
-  searchInput.addEventListener("input", () => {
+  searchInput?.addEventListener("input", () => {
     STATE.searchQuery = searchInput.value.trim();
-    clearSearchBtn.style.display = STATE.searchQuery ? "flex" : "none";
+    if (clearSearchBtn) clearSearchBtn.style.display = STATE.searchQuery ? "flex" : "none";
     renderAllSections();
   });
-  clearSearchBtn.addEventListener("click", () => {
-    searchInput.value = "";
+  clearSearchBtn?.addEventListener("click", () => {
+    if (searchInput) searchInput.value = "";
     STATE.searchQuery = "";
     clearSearchBtn.style.display = "none";
     renderAllSections();
   });
 
-  // Правая часть шапки
-  document.getElementById("openCartBtn").addEventListener("click", () => {
+  document.getElementById("openCartBtn")?.addEventListener("click", () => {
     renderCart();
     openModal("cartModal");
   });
-  document.getElementById("toggleFavFilterBtn").addEventListener("click", () => {
+  document.getElementById("toggleFavFilterBtn")?.addEventListener("click", () => {
     STATE.showOnlyFavs = !STATE.showOnlyFavs;
     updateHeaderBadges();
     renderAllSections();
   });
-  document.getElementById("openPriceModalBtn").addEventListener("click", openPriceListModal);
+  document.getElementById("openPriceModalBtn")?.addEventListener("click", openPriceListModal);
 
-  // Выпадающее меню языка прямо под кнопкой с глобусом
   const langMenuBtn = document.getElementById("openLangMenuBtn");
   const langDropdownMenu = document.getElementById("langDropdownMenu");
-  langMenuBtn.addEventListener("click", (e) => {
+  langMenuBtn?.addEventListener("click", (e) => {
     e.stopPropagation();
-    langDropdownMenu.classList.toggle("open");
+    langDropdownMenu?.classList.toggle("open");
   });
   document.addEventListener("click", (e) => {
     if (!e.target.closest("#langDropdownWrap")) {
-      langDropdownMenu.classList.remove("open");
+      langDropdownMenu?.classList.remove("open");
     }
   });
 
-  // Стрелки карусели
-  document.getElementById("carPrevBtn").addEventListener("click", () => {
+  document.getElementById("carPrevBtn")?.addEventListener("click", () => {
     if (STATE.isCarouselMoving) return;
     STATE.isCarouselMoving = true;
     moveCarouselTo(STATE.carouselIndex - 1, true);
     startCarouselAutoplay();
   });
-  document.getElementById("carNextBtn").addEventListener("click", () => {
+  document.getElementById("carNextBtn")?.addEventListener("click", () => {
     if (STATE.isCarouselMoving) return;
     STATE.isCarouselMoving = true;
     moveCarouselTo(STATE.carouselIndex + 1, true);
     startCarouselAutoplay();
   });
 
-  // Умные стрелки прокрутки ленты «Популярное»
   const popScroller = document.getElementById("popularScroller");
-  document.getElementById("popPrevBtn").addEventListener("click", () => {
-    popScroller.scrollBy({ left: -480, behavior: "smooth" });
+  document.getElementById("popPrevBtn")?.addEventListener("click", () => {
+    popScroller?.scrollBy({ left: -480, behavior: "smooth" });
   });
-  document.getElementById("popNextBtn").addEventListener("click", () => {
-    popScroller.scrollBy({ left: 480, behavior: "smooth" });
+  document.getElementById("popNextBtn")?.addEventListener("click", () => {
+    popScroller?.scrollBy({ left: 480, behavior: "smooth" });
   });
-  popScroller.addEventListener("scroll", updatePopularArrowsVisibility);
+  popScroller?.addEventListener("scroll", updatePopularArrowsVisibility);
 
-  // Фильтры каталога
-  document.getElementById("genreFilter").addEventListener("change", (e) => {
+  document.getElementById("genreFilter")?.addEventListener("change", (e) => {
     STATE.selectedGenre = e.target.value;
     renderAllSections();
   });
-  document.getElementById("keyFilter").addEventListener("change", (e) => {
+  document.getElementById("keyFilter")?.addEventListener("change", (e) => {
     STATE.selectedKey = e.target.value;
     renderAllSections();
   });
-  document.getElementById("bpmFilter").addEventListener("input", (e) => {
+  document.getElementById("bpmFilter")?.addEventListener("input", (e) => {
     STATE.selectedBpm = e.target.value.trim();
     renderAllSections();
   });
-  document.getElementById("resetFiltersBtn").addEventListener("click", resetAllFilters);
+  document.getElementById("resetFiltersBtn")?.addEventListener("click", resetAllFilters);
 
-  // Изолированная обработка кликов по карточкам битов
-  document.querySelector(".main-wrap").addEventListener("click", (e) => {
+  document.querySelector(".main-wrap")?.addEventListener("click", (e) => {
     const actionBtn = e.target.closest("[data-action]");
     if (!actionBtn) return;
 
@@ -1389,38 +1263,31 @@ function initEventListeners() {
     const action = actionBtn.dataset.action;
     const beatId = Number(actionBtn.dataset.beatId);
 
-    if (action === "play-pause") {
-      togglePlayBeat(beatId);
-    } else if (action === "toggle-fav") {
-      toggleFavorite(beatId);
-    } else if (action === "open-info") {
-      openBeatDrawer(beatId);
-    }
+    if (action === "play-pause") togglePlayBeat(beatId);
+    else if (action === "toggle-fav") toggleFavorite(beatId);
+    else if (action === "open-info") openBeatDrawer(beatId);
   });
 
-  // Правая панель информации о бите (Drawer)
-  document.getElementById("closeBeatDrawerBtn").addEventListener("click", closeBeatDrawer);
-  document.getElementById("bmPlayBtn").addEventListener("click", () => {
+  document.getElementById("closeBeatDrawerBtn")?.addEventListener("click", closeBeatDrawer);
+  document.getElementById("bmPlayBtn")?.addEventListener("click", () => {
     const id = Number(document.getElementById("beatDrawer").dataset.activeBeatId);
     if (id) togglePlayBeat(id);
   });
-  document.getElementById("bmDemoBtn").addEventListener("click", () => {
+  document.getElementById("bmDemoBtn")?.addEventListener("click", () => {
     const id = Number(document.getElementById("beatDrawer").dataset.activeBeatId);
     if (id) openDemoDownloadModal(id);
   });
-  document.getElementById("bmFavBtn").addEventListener("click", () => {
+  document.getElementById("bmFavBtn")?.addEventListener("click", () => {
     const id = Number(document.getElementById("beatDrawer").dataset.activeBeatId);
     if (id) toggleFavorite(id);
   });
 
-  // Чекбокс согласия на скачивание демо
-  document.getElementById("demoAgreeCheck").addEventListener("change", (e) => {
-    document.getElementById("demoDownloadLink").classList.toggle("disabled-link", !e.target.checked);
+  document.getElementById("demoAgreeCheck")?.addEventListener("change", (e) => {
+    document.getElementById("demoDownloadLink")?.classList.toggle("disabled-link", !e.target.checked);
   });
 
-  // Корзина и промокоды
-  document.getElementById("applyPromoBtn").addEventListener("click", applyPromoCode);
-  document.getElementById("clearCartBtn").addEventListener("click", () => {
+  document.getElementById("applyPromoBtn")?.addEventListener("click", applyPromoCode);
+  document.getElementById("clearCartBtn")?.addEventListener("click", () => {
     STATE.cart = [];
     STATE.appliedPromo = null;
     saveCart();
@@ -1429,9 +1296,8 @@ function initEventListeners() {
       openBeatDrawer(Number(drawer.dataset.activeBeatId));
     }
   });
-  document.getElementById("checkoutBtn").addEventListener("click", handleCheckout);
+  document.getElementById("checkoutBtn")?.addEventListener("click", handleCheckout);
 
-  // Закрытие модальных окон
   document.querySelectorAll("[data-close-modal]").forEach((btn) => {
     btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
   });
@@ -1441,55 +1307,53 @@ function initEventListeners() {
     });
   });
 
-  // Ссылки в подвале
-  document.getElementById("footerHomeLink").addEventListener("click", () => {
+  document.getElementById("footerHomeLink")?.addEventListener("click", () => {
     resetAllFilters();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
-  document.getElementById("footerFavLink").addEventListener("click", () => {
+  document.getElementById("footerFavLink")?.addEventListener("click", () => {
     STATE.showOnlyFavs = true;
     updateHeaderBadges();
     renderAllSections();
-    document.getElementById("allBeatsSection").scrollIntoView({ behavior: "smooth" });
+    document.getElementById("allBeatsSection")?.scrollIntoView({ behavior: "smooth" });
   });
-  document.getElementById("footerCartLink").addEventListener("click", () => {
+  document.getElementById("footerCartLink")?.addEventListener("click", () => {
     renderCart();
     openModal("cartModal");
   });
-  document.getElementById("footerPriceLink").addEventListener("click", openPriceListModal);
+  document.getElementById("footerPriceLink")?.addEventListener("click", openPriceListModal);
 
   document.querySelectorAll("[data-open-doc]").forEach((link) => {
     link.addEventListener("click", () => openDocumentModal(link.dataset.openDoc));
   });
 
-  // Кнопки нижнего плеера
-  document.getElementById("spPlayPauseBtn").addEventListener("click", () => {
+  document.getElementById("spPlayPauseBtn")?.addEventListener("click", () => {
     if (STATE.currentBeatId) togglePlayBeat(STATE.currentBeatId);
   });
-  document.getElementById("spNextBtn").addEventListener("click", playNextTrack);
-  document.getElementById("spPrevBtn").addEventListener("click", playPrevTrack);
-  document.getElementById("spShuffleBtn").addEventListener("click", (e) => {
+  document.getElementById("spNextBtn")?.addEventListener("click", playNextTrack);
+  document.getElementById("spPrevBtn")?.addEventListener("click", playPrevTrack);
+  document.getElementById("spShuffleBtn")?.addEventListener("click", (e) => {
     STATE.isShuffle = !STATE.isShuffle;
     e.currentTarget.classList.toggle("active", STATE.isShuffle);
   });
-  document.getElementById("spRepeatBtn").addEventListener("click", (e) => {
+  document.getElementById("spRepeatBtn")?.addEventListener("click", (e) => {
     STATE.isRepeat = !STATE.isRepeat;
     e.currentTarget.classList.toggle("active", STATE.isRepeat);
   });
-  document.getElementById("spHeartBtn").addEventListener("click", () => {
+  document.getElementById("spHeartBtn")?.addEventListener("click", () => {
     if (STATE.currentBeatId) toggleFavorite(STATE.currentBeatId);
   });
-  document.getElementById("spTitle").addEventListener("click", () => {
+  document.getElementById("spTitle")?.addEventListener("click", () => {
     if (STATE.currentBeatId) openBeatDrawer(STATE.currentBeatId);
   });
-  document.getElementById("spInfoBtn").addEventListener("click", () => {
+  document.getElementById("spInfoBtn")?.addEventListener("click", () => {
     if (STATE.currentBeatId) openBeatDrawer(STATE.currentBeatId);
   });
 
-  // Умный Mute: при выключении ползунок едет в 0, при включении возвращается на прошлую громкость
-  document.getElementById("spMuteBtn").addEventListener("click", () => {
+  document.getElementById("spMuteBtn")?.addEventListener("click", () => {
     const audio = document.getElementById("mainAudio");
     const volBar = document.getElementById("spVolumeBar");
+    if (!audio || !volBar) return;
 
     if (!audio.muted && audio.volume > 0) {
       STATE.lastVolumeBeforeMute = audio.volume;
@@ -1504,17 +1368,6 @@ function initEventListeners() {
 
     updateRangeVisuals(volBar);
     syncVolumeIcon();
-  });
-
-  // Админ-панель (?admin=1)
-  document.getElementById("closeAdminBtn").addEventListener("click", () => {
-    document.getElementById("adminPanel").style.display = "none";
-  });
-  document.getElementById("generateJsonBtn").addEventListener("click", generateBeatJsonFromAdmin);
-  document.getElementById("copyJsonBtn").addEventListener("click", () => {
-    const out = document.getElementById("admOutput");
-    out.select();
-    navigator.clipboard.writeText(out.value);
   });
 }
 
